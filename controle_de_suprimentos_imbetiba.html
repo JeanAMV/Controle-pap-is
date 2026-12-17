@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Controle de Suprimentos - Imbetiba</title>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Remove setas nativas dos inputs numéricos */
+    input[type='number']::-webkit-inner-spin-button,
+    input[type='number']::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type='number'] {
+      -moz-appearance: textfield;
+    }
+    /* Animação suave para modais e toast */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.18s ease-out forwards;
+    }
+    /* Esconde a barra de rolagem horizontal nos filtros mantendo o scroll suave */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen pb-28">
+
+  <!-- Cabeçalho fixo escuro (#0f172a) -->
+  <header class="sticky top-0 z-30 bg-[#0f172a] text-white shadow-md">
+    <div class="max-w-2xl mx-auto px-4 pt-3.5 pb-3.5 space-y-2.5">
+      <!-- Linha superior: Título e badge de status -->
+      <div class="flex items-center justify-between gap-2">
+        <h1 class="text-lg font-bold tracking-tight leading-tight">Controle de Suprimentos</h1>
+        <span id="saveStatus" class="text-[11px] font-semibold text-emerald-300 bg-emerald-500/20 border border-emerald-400/30 px-2.5 py-1 rounded-full whitespace-nowrap shrink-0">
+          Salvo no aparelho
+        </span>
+      </div>
+
+      <!-- Resumo: Total de itens e Levar notebook -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="bg-white/10 border border-white/15 rounded-xl px-3 py-2">
+          <span class="block text-[11px] text-slate-300 font-medium">Total de itens</span>
+          <span id="totalItems" class="block text-xl font-extrabold text-white leading-tight mt-0.5">0</span>
+        </div>
+        <div class="bg-white/10 border border-white/15 rounded-xl px-3 py-2">
+          <span class="block text-[11px] text-slate-300 font-medium">Levar notebook</span>
+          <span id="totalNotebooks" class="block text-xl font-extrabold text-white leading-tight mt-0.5">0 locais</span>
+        </div>
+      </div>
+
+      <!-- Barra de busca rápida -->
+      <div class="relative flex items-center">
+        <input
+          type="search"
+          id="searchInput"
+          placeholder="Buscar local (ex.: 102, consultorio, 213...)"
+          autocomplete="off"
+          class="w-full h-11 rounded-xl border border-white/20 bg-white/10 text-white placeholder-slate-400 pl-3.5 pr-10 text-sm focus:bg-white focus:text-slate-900 focus:placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+        />
+        <button
+          type="button"
+          id="clearSearchBtn"
+          aria-label="Limpar busca"
+          class="hidden absolute right-2 w-8 h-8 rounded-lg flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Barra horizontal de filtros rápidos -->
+      <div id="filterBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 -mx-1 px-1">
+        <button type="button" data-filter="all" class="filter-chip shrink-0 h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer">
+          <span>Todos</span>
+          <span class="badge px-1.5 py-0.5 rounded-full text-[10px] font-bold">0</span>
+        </button>
+        <button type="button" data-filter="today" class="filter-chip shrink-0 h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer">
+          <span>Editados hoje</span>
+          <span class="badge px-1.5 py-0.5 rounded-full text-[10px] font-bold">0</span>
+        </button>
+        <button type="button" data-filter="hasItems" class="filter-chip shrink-0 h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer">
+          <span>Com itens (&gt;0)</span>
+          <span class="badge px-1.5 py-0.5 rounded-full text-[10px] font-bold">0</span>
+        </button>
+        <button type="button" data-filter="notebook" class="filter-chip shrink-0 h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer">
+          <span>Com Notebook (X)</span>
+          <span class="badge px-1.5 py-0.5 rounded-full text-[10px] font-bold">0</span>
+        </button>
+        <button type="button" data-filter="pending" class="filter-chip shrink-0 h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer">
+          <span>Pendentes / Zerados</span>
+          <span class="badge px-1.5 py-0.5 rounded-full text-[10px] font-bold">0</span>
+        </button>
+        <button type="button" data-filter="special" class="filter-chip shrink-0 h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer">
+          <span>Ribbon / Etiquetas</span>
+          <span class="badge px-1.5 py-0.5 rounded-full text-[10px] font-bold">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="max-w-2xl mx-auto px-3.5 py-3.5 space-y-3">
+    <!-- Barra informativa e ordenação -->
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 font-medium px-1">
+      <span id="visibleCount">Exibindo locais</span>
+      <div class="flex items-center gap-1.5">
+        <label for="sortSelect" class="text-[11px] text-slate-500 font-semibold">Ordenar:</label>
+        <select
+          id="sortSelect"
+          class="h-8 px-2 rounded-lg border border-slate-300 bg-white text-slate-800 text-xs font-semibold focus:border-blue-600 focus:ring-2 focus:ring-blue-200 outline-none cursor-pointer"
+        >
+          <option value="default">Padrão</option>
+          <option value="recent">Mais recentes</option>
+          <option value="highest">Maior qtd.</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Lista de Locais -->
+    <div id="locationsList" class="space-y-3"></div>
+
+    <!-- Formulário para adicionar novo local -->
+    <form id="addForm" class="bg-white border border-dashed border-slate-400 rounded-2xl p-3 flex items-center gap-2 shadow-xs">
+      <input
+        type="text"
+        id="newLocationName"
+        placeholder="Novo local (ex.: BC / IMBETIBA / ...)"
+        required
+        maxlength="120"
+        class="flex-1 min-w-0 h-11 px-3 rounded-xl border border-slate-300 text-sm text-slate-900 focus:border-blue-600 focus:ring-2 focus:ring-blue-200 outline-none"
+      />
+      <button
+        type="submit"
+        class="h-11 px-4 rounded-xl bg-[#2563eb] hover:bg-blue-700 active:scale-[0.98] text-white text-sm font-semibold transition cursor-pointer shrink-0 shadow-sm"
+      >
+        Adicionar
+      </button>
+    </form>
+  </main>
+
+  <!-- Barra fixa inferior -->
+  <div class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-2px_10px_rgba(0,0,0,0.06)] z-20">
+    <div class="max-w-2xl mx-auto px-3.5 py-3 grid grid-cols-2 gap-2.5">
+      <button
+        type="button"
+        id="copyBtn"
+        class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-900 border border-slate-300 text-sm font-semibold transition cursor-pointer"
+      >
+        Copiar resumo
+      </button>
+      <button
+        type="button"
+        id="resetBtn"
+        class="h-12 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-[0.98] text-rose-700 border border-rose-200 text-sm font-semibold transition cursor-pointer"
+      >
+        Zerar contagens
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal: Renomear Local -->
+  <div id="modalRename" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 p-5 animate-fade-up">
+      <h2 class="text-lg font-bold text-slate-900 mb-1">Editar nome do local</h2>
+      <p class="text-xs text-slate-500 mb-4">Altere a identificação deste local na lista.</p>
+      <input
+        id="renameInput"
+        type="text"
+        maxlength="120"
+        class="w-full h-12 px-3.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-200 outline-none text-sm font-medium text-slate-900"
+      />
+      <p id="renameError" class="hidden text-xs text-rose-600 mt-1.5">Digite um nome válido.</p>
+      <div class="flex items-center justify-end gap-2 mt-5">
+        <button id="cancelRenameBtn" type="button" class="h-11 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition cursor-pointer">
+          Cancelar
+        </button>
+        <button id="confirmRenameBtn" type="button" class="h-11 px-5 rounded-xl bg-[#2563eb] hover:bg-blue-700 text-white text-sm font-semibold transition cursor-pointer shadow-sm">
+          Salvar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirmar Remoção de Local -->
+  <div id="modalDelete" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 p-5 animate-fade-up">
+      <h2 class="text-lg font-bold text-slate-900 mb-1">Remover local?</h2>
+      <p id="deleteMsg" class="text-sm text-slate-600 mb-5">Tem certeza que deseja remover este local?</p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="cancelDeleteBtn" type="button" class="h-11 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition cursor-pointer">
+          Cancelar
+        </button>
+        <button id="confirmDeleteBtn" type="button" class="h-11 px-5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition cursor-pointer shadow-sm">
+          Remover
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirmar Zerar Contagens -->
+  <div id="modalReset" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 p-5 animate-fade-up">
+      <h2 class="text-lg font-bold text-slate-900 mb-1">Zerar todas as contagens?</h2>
+      <p class="text-sm text-slate-600 mb-5">
+        Isso vai definir <strong>A4, A3, Ribbon, Etiqueta Couchê e Etiqueta GAT como 0</strong> e desmarcar o <strong>X do notebook</strong> em todos os locais. Os nomes serão mantidos.
+      </p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="cancelResetBtn" type="button" class="h-11 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition cursor-pointer">
+          Cancelar
+        </button>
+        <button id="confirmResetBtn" type="button" class="h-11 px-5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition cursor-pointer shadow-sm">
+          Sim, zerar tudo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Observação do Local -->
+  <div id="modalNote" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 p-5 animate-fade-up">
+      <h2 class="text-lg font-bold text-slate-900 mb-0.5">Observação do local</h2>
+      <p id="noteLocationName" class="text-xs text-slate-500 mb-3 truncate"></p>
+      <textarea
+        id="noteInput"
+        rows="4"
+        maxlength="400"
+        placeholder="Digite uma observação (ex.: impressora sem toner, porta trancada, etc.)..."
+        class="w-full p-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-200 outline-none text-sm text-slate-900 resize-none"
+      ></textarea>
+      <p id="noteTimestamp" class="hidden text-[11px] text-slate-400 mt-1.5"></p>
+      <div class="flex items-center justify-between gap-2 mt-4">
+        <button id="clearNoteBtn" type="button" class="h-11 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition cursor-pointer">
+          Apagar
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="cancelNoteBtn" type="button" class="h-11 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition cursor-pointer">
+            Cancelar
+          </button>
+          <button id="saveNoteBtn" type="button" class="h-11 px-5 rounded-xl bg-[#2563eb] hover:bg-blue-700 text-white text-sm font-semibold transition cursor-pointer shadow-sm">
+            Salvar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de Feedback -->
+  <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-full bg-[#0f172a] text-white text-sm font-medium shadow-lg animate-fade-up whitespace-nowrap">
+    Copiado!
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'controle_suprimentos_imbetiba_v4';
+    const LEGACY_STORAGE_KEY_V3 = 'controle_suprimentos_imbetiba_v3';
+
+    const SUPPLY_FIELDS = [
+      { key: 'a4', label: 'Papel A4' },
+      { key: 'a3', label: 'Papel A3' },
+      { key: 'ribbon', label: 'Ribbon' },
+      { key: 'couche', label: 'Etiqueta Couchê' },
+      { key: 'gat', label: 'Etiqueta GAT' }
+    ];
+
+    // Lista inicial única dos locais de Imbetiba enviados pelo usuário
+    const RAW_LOCATIONS = [
+      'RJ / IMBETIBA / SALA DE CONTROLE',
+      'RJ / IMBETIBA / ESTOQUE SONDA',
+      'BC / IMBETIBA / TERREO / BLOCO 105',
+      'BC / IMBETIBA / TERREO / 207, NORMATEL, LADO PRAIA.',
+      'BC / IMBETIBA / TERREO / BLOCO 332, LADO PRAIA.',
+      'BC / IMBETIBA / TERREO / FERRADAES - CORREDOR',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 106 - CORREDOR - LADO ESQUERDO',
+      'BC / IMBETIBA / TERREO / PREDIO 106 - CORREDOR COI - LADO ESQUERDO',
+      'BC / IMBETIBA / TERREO / PREDIO 106 - CORREDOR - LADO DIREITO',
+      'BC / IMBETIBA / TERREO / PREDIO 105 - CORREDOR - LADO ESQUERDO',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 107',
+      'BC / IMBETIBA / TERREO / PREDIO 108 - DOCUMENTACAO TECNICA',
+      'BC / IMBETIBA / 02 ANDAR / PREDIO 107 - SALA ADMINISTRATIVA',
+      'BC / IMBETIBA / TERREO / PREDIO 213 - SALA ATREX',
+      'BC / IMBETIBA / 01 ANDAR / SALA COMUNICACAO',
+      'BC / IMBETIBA / PREDIO 102 - POSTO MEDICO - CONSULTORIO EMERGENCIA 02',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 125 - SALA SUBESTACAO - BRIGADA',
+      'BC / IMBETIBA / PREDIO 102, TERREO, SERVICOS DE SAUDE, CONSULTORIO 10',
+      'BC / IMBETIBA / TERREO / PREDIO 203 (LADO PRAIA)',
+      'BC / IMBETIBA / TERREO / PREDIO 102 - POSTO MEDICO - CONSULTORIO 9',
+      'BC / IMBETIBA / TERREO / PREDIO 101 - SALA DE CRACHA',
+      'BC / IMBETIBA / TERREO / PREDIO 102 - POSTO MEDICO - CONSULTORIO EMERGENCIA 01',
+      'BC / IMBETIBA / TERREO / PREDIO 102 - CONSULTORIO 06',
+      'BC / IMBETIBA / TERREO / PREDIO 102 - CONSULTORIO 12',
+      'BC / IMBETIBA / TERREO / PREDIO 202 C, SALA 15 GALPAO',
+      'BC / IMBETIBA / TERREO / PREDIO 207 GALPAO - SALA DA MENSAGERIA',
+      'BC / IMBETIBA / TERREO / PREDIO 102 - POSTO MEDICO - RECEPCAO',
+      'BC / IMBETIBA / TERREO / BLOCO 312 - BASE DE APOIO OFFSHORE',
+      'BC / IMBETIBA / TERREO / PREDIO 103 - ARQUIVO MEDICO SALA REUNIAO',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 106 - CORREDOR - LADO DIREITO',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 202 A',
+      'BC / IMBETIBA / 06 ANDAR / FERRADAES',
+      'BC / IMBETIBA / TERREO / PREDIO 202 - SALA 14 - GALPAO',
+      'BC / IMBETIBA / TERREO / PREDIO 102 - POSTO MEDICO - CONSULTORIO 5',
+      'BC / IMBETIBA / TERREO / PREDIO 102 - POSTO MEDICO CONSULTORIO 7',
+      'BC / IMBETIBA / TERREO / PREDIO 102 - POSTO MEDICO - CONSULTORIO 2',
+      'BC / IMBETIBA / TERREO / BL 124 - EXPLORACAO - SALA 11',
+      'BC / IMBETIBA / TERREO / PREDIO 102 - POST 2 - POSTO MEDICO CONSULTORIO 3',
+      'BC / IMBETIBA / TERREO / PREDIO 102 - POSTO MEDICO SALA DE ENFERMAGEM 01',
+      'BC / IMBETIBA / TERREO / PREDIO 213 - SALA ATEC',
+      'BC / IMBETIBA / TERREO / PREDIO 106 - COI - SALA DE CONTROLE REMOTO',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 318 - SALA 7 - COORDENACAO PETROBRAS',
+      'BC / IMBETIBA / TERREO / PREDIO 202 - SALA LOGTELL',
+      'BC / IMBETIBA / 01 ANDAR / BLOCO 101 - COWORKING',
+      'BC / IMBETIBA / TERREO / PREDIO 108 - SALA ENGENHARIA',
+      'BC / IMBETIBA / TERREO / BLOCO 124 - SL DE AVALIACAO',
+      'BC / IMBETIBA / TERREO / BLOCO 313',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 207 - LADO RUA',
+      'BC / IMBETIBA / TERREO / PREDIO CASELI - CORREDOR',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 102 - COMUNICACAO E MARCAS',
+      'BC / IMBETIBA / 01 ANDAR / BLOCO 101 - SALA DA SEGURANCA',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 103',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 124 - EFDEA',
+      'BC / IMBETIBA / TERREO / GALPAO 203 OFICINA DE MANUTENCAO',
+      'BC / IMBETIBA / TERREO / BLOCO 107 - CORREDOR',
+      'BC / IMBETIBA / 06 ANDAR / PREDIO 219 EDIFICIO CASELI 6º SALA GERENCIA UNBC',
+      'BC / IMBETIBA / TERREO / BLOCO 102 - POSTO MEDICO - CONSULTORIO 8',
+      'BC / IMBETIBA / TERREO / PREDIO 102 CONSULTORIO 11',
+      'BC / IMBETIBA / 02 ANDAR / PREDIO 108 - CORREDOR',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 125 - SALA NORMATEL / OPERACOES',
+      'BC / IMBETIBA / PREDIO 305',
+      'BC / IMBETIBA / TERREO / BLOCO 327 - SALA 1',
+      'BC / IMBETIBA / TERREO / PREDIO 213 - SALA ATREX EXTERNA',
+      'BC / IMBETIBA / TERREO / BLOCO 111 - CPD - SALA COFRE',
+      'BC / IMBETIBA / 02 ANDAR / PREDIO 124 - CGOR',
+      'BC / IMBETIBA / TERREO / BLOCO 313 - VIDEO WALL',
+      'BC / IMBETIBA / TERREO / BLOCO 207 - GALPAO ALMOXARIFADO',
+      'BC / IMBETIBA / 01 ANDAR / BLOCO 107 SALA DO SUPREME OS',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 102 - SALA SERVICO DE SAUDE',
+      'BC / IMBETIBA / TERREO / PREDIO 118 - E.T.E',
+      'BC / IMBETIBA / TERREO / BLOCO 202C - FERRAMENTARIA DO SPIE (AO LADO DO BANHEIRO)',
+      'BC / IMBETIBA / 01 ANDAR / BLOCO 202 B - SALA 3',
+      'BC / IMBETIBA / TERREO / PREDIO 124 - EXPLORACAO',
+      'BC / IMBETIBA / TERREO / GALPAO 203 OFICINA DE MANUTENCAO SALA DE DESENHO',
+      'BC / IMBETIBA / TERREO / PREDIO 203 - GALPAO OFICINA / SALA PLANEJAMENTO',
+      'BC / IMBETIBA / TERREO / PREDIO 213 - SALA 13',
+      'BC / IMBETIBA / TERREO / PREDIO 213 - ATREX 1 - AREA DE RECEBIMENTO',
+      'BC / IMBETIBA / TERREO / PREDIO 202 B - SALA INFOTEC',
+      'BC / IMBETIBA / 01 ANDAR / BL 203 - LADO PRAIA.',
+      'BC / IMBETIBA / TERREO / BLOCO 203 - SALA DA MECANICA / LADO RUA',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 101 - JURIDICO',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 207 - CORREDOR',
+      'BC / IMBETIBA / TERREO / BLOCO 330 - SALA DE ANCORAGEM - PIER'
+    ];
+
+    const defaultData = RAW_LOCATIONS.map((name, idx) => ({
+      id: String(idx + 1),
+      name,
+      a4: 0,
+      a3: 0,
+      ribbon: 0,
+      couche: 0,
+      gat: 0,
+      notebook: false,
+      note: '',
+      noteUpdatedAt: null,
+      updatedAt: null
+    }));
+
+    // Estado
+    let locations = loadData();
+    let searchQuery = '';
+    let activeFilter = 'all';
+    let sortMode = 'default';
+    let activeRenameId = null;
+    let activeDeleteId = null;
+    let activeNoteId = null;
+    let statusTimer = null;
+    let toastTimer = null;
+
+    // Elementos de UI
+    const listEl = document.getElementById('locationsList');
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const filterBarEl = document.getElementById('filterBar');
+    const sortSelectEl = document.getElementById('sortSelect');
+    const visibleCountEl = document.getElementById('visibleCount');
+    const totalItemsEl = document.getElementById('totalItems');
+    const totalNotebooksEl = document.getElementById('totalNotebooks');
+    const saveStatusEl = document.getElementById('saveStatus');
+    const toastEl = document.getElementById('toast');
+
+    // Modais
+    const modalRename = document.getElementById('modalRename');
+    const renameInput = document.getElementById('renameInput');
+    const renameError = document.getElementById('renameError');
+    const modalDelete = document.getElementById('modalDelete');
+    const deleteMsg = document.getElementById('deleteMsg');
+    const modalReset = document.getElementById('modalReset');
+    const modalNote = document.getElementById('modalNote');
+    const noteLocationName = document.getElementById('noteLocationName');
+    const noteInput = document.getElementById('noteInput');
+    const noteTimestamp = document.getElementById('noteTimestamp');
+    const clearNoteBtn = document.getElementById('clearNoteBtn');
+
+    function normalizeLocations(parsed) {
+      return parsed.map((loc, idx) => ({
+        id: String(loc.id || idx + 1),
+        name: loc.name || 'Local sem nome',
+        a4: Math.max(0, Number(loc.a4) || 0),
+        a3: Math.max(0, Number(loc.a3) || 0),
+        ribbon: Math.max(0, Number(loc.ribbon) || 0),
+        couche: Math.max(0, Number(loc.couche ?? loc.termico) || 0),
+        gat: Math.max(0, Number(loc.gat) || 0),
+        notebook: Boolean(loc.notebook),
+        note: typeof loc.note === 'string' ? loc.note : '',
+        noteUpdatedAt: loc.noteUpdatedAt || null,
+        updatedAt: loc.updatedAt || null
+      }));
+    }
+
+    function loadData() {
+      try {
+        // Prioriza a nova chave v4
+        const savedV4 = localStorage.getItem(STORAGE_KEY);
+        if (savedV4) {
+          const parsed = JSON.parse(savedV4);
+          if (Array.isArray(parsed)) return normalizeLocations(parsed);
+        }
+        // Migração automática compatível caso existam dados na v3
+        const savedV3 = localStorage.getItem(LEGACY_STORAGE_KEY_V3);
+        if (savedV3) {
+          const parsedV3 = JSON.parse(savedV3);
+          if (Array.isArray(parsedV3)) {
+            const migrated = normalizeLocations(parsedV3);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+            return migrated;
+          }
+        }
+      } catch (err) {
+        console.error('Erro ao carregar dados do localStorage:', err);
+      }
+      return defaultData.map((d) => ({ ...d }));
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(locations));
+        saveStatusEl.textContent = 'Salvo agora';
+        if (statusTimer) clearTimeout(statusTimer);
+        statusTimer = setTimeout(() => {
+          saveStatusEl.textContent = 'Salvo no aparelho';
+        }, 1200);
+      } catch (err) {
+        console.error('Erro ao salvar no localStorage:', err);
+        saveStatusEl.textContent = 'Erro ao salvar';
+      }
+    }
+
+    function touchLocation(item) {
+      if (item) {
+        item.updatedAt = new Date().toISOString();
+      }
+    }
+
+    function isEditedToday(isoString) {
+      if (!isoString) return false;
+      const d = new Date(isoString);
+      if (isNaN(d.getTime())) return false;
+      const now = new Date();
+      return (
+        d.getFullYear() === now.getFullYear() &&
+        d.getMonth() === now.getMonth() &&
+        d.getDate() === now.getDate()
+      );
+    }
+
+    function formatUpdatedAt(isoString) {
+      if (!isoString) return 'Nunca editado';
+      const d = new Date(isoString);
+      if (isNaN(d.getTime())) return 'Nunca editado';
+      const timeStr = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      if (isEditedToday(isoString)) {
+        return `Editado hoje às ${timeStr}`;
+      }
+      const dateStr = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      return `Editado em ${dateStr} às ${timeStr}`;
+    }
+
+    function formatShortDate(isoString) {
+      if (!isoString) return '';
+      const d = new Date(isoString);
+      if (isNaN(d.getTime())) return '';
+      const timeStr = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      if (isEditedToday(isoString)) {
+        return `Hoje ${timeStr}`;
+      }
+      const dateStr = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+      return `${dateStr} ${timeStr}`;
+    }
+
+    function matchesFilter(loc, filterKey) {
+      const total = getLocationTotal(loc);
+      switch (filterKey) {
+        case 'today':
+          return isEditedToday(loc.updatedAt);
+        case 'hasItems':
+          return total > 0;
+        case 'notebook':
+          return Boolean(loc.notebook);
+        case 'pending':
+          return total === 0 && !loc.notebook;
+        case 'special':
+          return (Number(loc.ribbon) || 0) > 0 || (Number(loc.couche) || 0) > 0 || (Number(loc.gat) || 0) > 0;
+        case 'all':
+        default:
+          return true;
+      }
+    }
+
+    function getFilteredAndSortedLocations() {
+      const terms = normalizeText(searchQuery).trim().split(/\s+/).filter(Boolean);
+      const filtered = locations.filter((loc) => {
+        if (!matchesFilter(loc, activeFilter)) return false;
+        if (terms.length === 0) return true;
+        const hay = normalizeText(loc.name);
+        return terms.every((t) => hay.includes(t));
+      });
+
+      if (sortMode === 'recent') {
+        return [...filtered].sort((a, b) => {
+          const timeA = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
+          const timeB = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
+          return timeB - timeA;
+        });
+      }
+
+      if (sortMode === 'highest') {
+        return [...filtered].sort((a, b) => getLocationTotal(b) - getLocationTotal(a));
+      }
+
+      return filtered;
+    }
+
+    function updateFilterChips() {
+      const counts = {
+        all: locations.length,
+        today: locations.filter((l) => matchesFilter(l, 'today')).length,
+        hasItems: locations.filter((l) => matchesFilter(l, 'hasItems')).length,
+        notebook: locations.filter((l) => matchesFilter(l, 'notebook')).length,
+        pending: locations.filter((l) => matchesFilter(l, 'pending')).length,
+        special: locations.filter((l) => matchesFilter(l, 'special')).length
+      };
+
+      filterBarEl.querySelectorAll('.filter-chip').forEach((chip) => {
+        const key = chip.dataset.filter;
+        const isActive = key === activeFilter;
+        const badge = chip.querySelector('.badge');
+        if (badge) {
+          badge.textContent = counts[key] ?? 0;
+          badge.className = `badge px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+            isActive ? 'bg-white/25 text-white' : 'bg-white/15 text-slate-200'
+          }`;
+        }
+
+        if (isActive) {
+          chip.className = 'filter-chip shrink-0 h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer bg-[#2563eb] border-[#2563eb] text-white shadow-sm';
+        } else {
+          chip.className = 'filter-chip shrink-0 h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer bg-white/10 border-white/15 text-slate-200 hover:bg-white/20';
+        }
+      });
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add('hidden');
+      }, 2000);
+    }
+
+    function openModal(el) {
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(el) {
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function getLocationTotal(loc) {
+      return SUPPLY_FIELDS.reduce((sum, f) => sum + (Number(loc[f.key]) || 0), 0);
+    }
+
+    function updateSummary() {
+      const totalItems = locations.reduce((sum, loc) => sum + getLocationTotal(loc), 0);
+      const totalNotebooks = locations.filter((loc) => loc.notebook).length;
+      totalItemsEl.textContent = totalItems;
+      totalNotebooksEl.textContent = totalNotebooks === 1 ? '1 local' : `${totalNotebooks} locais`;
+    }
+
+    function normalizeText(text) {
+      return String(text || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function render() {
+      updateFilterChips();
+      const filtered = getFilteredAndSortedLocations();
+
+      clearSearchBtn.classList.toggle('hidden', searchQuery.length === 0);
+      visibleCountEl.textContent = `Exibindo ${filtered.length} de ${locations.length} locais`;
+      listEl.innerHTML = '';
+
+      if (filtered.length === 0) {
+        const extraMsg = searchQuery
+          ? ` para "<strong>${escapeHtml(searchQuery)}</strong>"`
+          : ' neste filtro';
+        listEl.innerHTML = `
+          <div class="bg-white border border-slate-200 rounded-2xl p-6 text-center text-slate-500 text-sm shadow-xs space-y-3">
+            <p>Nenhum local encontrado${extraMsg}.</p>
+            <button
+              type="button"
+              id="resetFiltersInlineBtn"
+              class="h-9 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer transition"
+            >
+              Mostrar todos os locais
+            </button>
+          </div>
+        `;
+        const resetInline = document.getElementById('resetFiltersInlineBtn');
+        if (resetInline) {
+          resetInline.addEventListener('click', () => {
+            activeFilter = 'all';
+            searchQuery = '';
+            searchInput.value = '';
+            render();
+          });
+        }
+        updateSummary();
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+
+      filtered.forEach((loc) => {
+        const card = document.createElement('div');
+        card.className = `bg-white border ${loc.notebook ? 'border-blue-400 ring-1 ring-blue-100' : 'border-slate-200'} rounded-2xl p-2.5 shadow-xs space-y-2 transition`;
+
+        const updatedLabel = formatUpdatedAt(loc.updatedAt);
+        const editedBadgeHtml = `<span class="inline-flex items-center gap-1 text-[10px] font-medium ${
+          isEditedToday(loc.updatedAt) ? 'text-emerald-700' : 'text-slate-400'
+        } mt-0.5">🕒 ${escapeHtml(updatedLabel)}</span>`;
+
+        const itemsHtml = SUPPLY_FIELDS.map(
+          (field) => {
+            const isLowStock = Number(loc[field.key]) <= 3;
+            const boxClass = isLowStock
+              ? 'border border-rose-400 rounded-xl p-1.5 bg-rose-50 flex flex-col gap-1 transition'
+              : 'border border-slate-200 rounded-xl p-1.5 bg-slate-50 flex flex-col gap-1 transition';
+            const labelClass = isLowStock
+              ? 'text-[10px] font-bold text-rose-700 uppercase tracking-wide truncate'
+              : 'text-[10px] font-bold text-slate-500 uppercase tracking-wide truncate';
+            const inputClass = isLowStock
+              ? 'qty-input flex-1 min-w-0 h-8 text-center text-sm font-extrabold text-rose-700 bg-rose-100/70 border border-rose-400 rounded-lg focus:border-rose-600 focus:ring-2 focus:ring-rose-200 outline-none'
+              : 'qty-input flex-1 min-w-0 h-8 text-center text-sm font-extrabold text-slate-900 bg-white border border-slate-300 rounded-lg focus:border-blue-600 focus:ring-2 focus:ring-blue-200 outline-none';
+
+            return `
+            <div class="item-box ${boxClass}">
+              <span class="item-label ${labelClass}">${field.label}</span>
+              <div class="flex items-center gap-1">
+                <button
+                  type="button"
+                  data-action="dec"
+                  data-id="${loc.id}"
+                  data-field="${field.key}"
+                  aria-label="Diminuir ${field.label}"
+                  class="w-8 h-8 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 active:scale-95 text-slate-800 text-lg font-semibold flex items-center justify-center cursor-pointer select-none shrink-0"
+                >−</button>
+                <input
+                  type="number"
+                  min="0"
+                  inputmode="numeric"
+                  data-id="${loc.id}"
+                  data-field="${field.key}"
+                  value="${loc[field.key]}"
+                  aria-label="${field.label} em ${escapeHtml(loc.name)}"
+                  class="${inputClass}"
+                />
+                <button
+                  type="button"
+                  data-action="inc"
+                  data-id="${loc.id}"
+                  data-field="${field.key}"
+                  aria-label="Aumentar ${field.label}"
+                  class="w-8 h-8 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 active:scale-95 text-slate-800 text-lg font-semibold flex items-center justify-center cursor-pointer select-none shrink-0"
+                >+</button>
+              </div>
+            </div>
+          `;
+          }
+        ).join('');
+
+        card.innerHTML = `
+          <!-- Cabeçalho do Card -->
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h2 class="text-xs sm:text-sm font-bold text-slate-900 leading-snug break-words">${escapeHtml(loc.name)}</h2>
+              ${editedBadgeHtml}
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                data-action="rename"
+                data-id="${loc.id}"
+                class="px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 text-[11px] font-semibold cursor-pointer transition"
+              >Editar</button>
+              <button
+                type="button"
+                data-action="delete"
+                data-id="${loc.id}"
+                class="px-2 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold cursor-pointer transition"
+              >Remover</button>
+            </div>
+          </div>
+
+          <!-- Grid compacto dos suprimentos -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+            ${itemsHtml}
+          </div>
+
+          <!-- Rodapé do Card: Observação recolhida + Notebook (X) -->
+          <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <button
+                type="button"
+                data-action="note"
+                data-id="${loc.id}"
+                class="h-8 px-2.5 rounded-lg border text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer shrink-0 ${
+                  loc.note
+                    ? 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100'
+                    : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                }"
+              >
+                <span>📝</span>
+                <span>${loc.note ? 'Ver obs.' : 'Obs.'}</span>
+              </button>
+              ${
+                loc.note && loc.noteUpdatedAt
+                  ? `<span class="text-[10px] font-medium text-amber-700 truncate">${escapeHtml(formatShortDate(loc.noteUpdatedAt))}</span>`
+                  : ''
+              }
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-[11px] font-bold uppercase tracking-wide ${loc.notebook ? 'text-[#2563eb]' : 'text-slate-600'}">
+                Notebook
+              </span>
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked="${loc.notebook ? 'true' : 'false'}"
+                aria-label="Marcar X para levar notebook em ${escapeHtml(loc.name)}"
+                data-action="toggle"
+                data-id="${loc.id}"
+                class="w-11 h-8 rounded-lg border-2 text-lg font-extrabold flex items-center justify-center transition active:scale-95 cursor-pointer select-none ${
+                  loc.notebook
+                    ? 'bg-[#2563eb] border-[#2563eb] text-white shadow-sm'
+                    : 'bg-slate-50 border-slate-300 text-transparent hover:border-slate-400'
+                }"
+              >X</button>
+            </div>
+          </div>
+        `;
+
+        fragment.appendChild(card);
+      });
+
+      listEl.appendChild(fragment);
+      updateSummary();
+    }
+
+    // Eventos de busca
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      render();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      searchQuery = '';
+      searchInput.value = '';
+      render();
+      searchInput.focus();
+    });
+
+    // Eventos dos filtros rápidos
+    filterBarEl.addEventListener('click', (e) => {
+      const chip = e.target.closest('button[data-filter]');
+      if (!chip) return;
+      activeFilter = chip.dataset.filter;
+      render();
+    });
+
+    // Evento de ordenação
+    sortSelectEl.addEventListener('change', (e) => {
+      sortMode = e.target.value;
+      render();
+    });
+
+    // Delegação de cliques nos cards
+    listEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const { action, id, field } = btn.dataset;
+      const item = locations.find((l) => l.id === id);
+      if (!item) return;
+
+      if (action === 'inc' && field) {
+        item[field] = (Number(item[field]) || 0) + 1;
+        touchLocation(item);
+        saveData();
+        render();
+      } else if (action === 'dec' && field) {
+        item[field] = Math.max(0, (Number(item[field]) || 0) - 1);
+        touchLocation(item);
+        saveData();
+        render();
+      } else if (action === 'toggle') {
+        item.notebook = !item.notebook;
+        touchLocation(item);
+        saveData();
+        render();
+      } else if (action === 'rename') {
+        activeRenameId = id;
+        renameInput.value = item.name;
+        renameError.classList.add('hidden');
+        openModal(modalRename);
+        setTimeout(() => renameInput.focus(), 50);
+      } else if (action === 'delete') {
+        activeDeleteId = id;
+        deleteMsg.innerHTML = `Tem certeza que deseja remover <strong>${escapeHtml(item.name)}</strong> da lista?`;
+        openModal(modalDelete);
+      } else if (action === 'note') {
+        activeNoteId = id;
+        noteLocationName.textContent = item.name;
+        noteInput.value = item.note || '';
+        if (item.note && item.noteUpdatedAt) {
+          noteTimestamp.textContent = `Última observação em ${formatShortDate(item.noteUpdatedAt)}`;
+          noteTimestamp.classList.remove('hidden');
+        } else {
+          noteTimestamp.classList.add('hidden');
+        }
+        clearNoteBtn.classList.toggle('invisible', !item.note);
+        openModal(modalNote);
+        setTimeout(() => noteInput.focus(), 50);
+      }
+    });
+
+    // Digitação direta nos inputs numéricos
+    listEl.addEventListener('input', (e) => {
+      if (!e.target.classList.contains('qty-input')) return;
+      const { id, field } = e.target.dataset;
+      const item = locations.find((l) => l.id === id);
+      if (!item || !field) return;
+      const val = parseInt(e.target.value, 10);
+      item[field] = isNaN(val) || val < 0 ? 0 : val;
+
+      // Atualiza o destaque em vermelho em tempo real quando o valor for 3 ou menos
+      const isLowStock = item[field] <= 3;
+      const box = e.target.closest('.item-box');
+      if (box) {
+        box.className = isLowStock
+          ? 'item-box border border-rose-400 rounded-xl p-1.5 bg-rose-50 flex flex-col gap-1 transition'
+          : 'item-box border border-slate-200 rounded-xl p-1.5 bg-slate-50 flex flex-col gap-1 transition';
+        const label = box.querySelector('.item-label');
+        if (label) {
+          label.className = isLowStock
+            ? 'item-label text-[10px] font-bold text-rose-700 uppercase tracking-wide truncate'
+            : 'item-label text-[10px] font-bold text-slate-500 uppercase tracking-wide truncate';
+        }
+      }
+      e.target.className = isLowStock
+        ? 'qty-input flex-1 min-w-0 h-8 text-center text-sm font-extrabold text-rose-700 bg-rose-100/70 border border-rose-400 rounded-lg focus:border-rose-600 focus:ring-2 focus:ring-rose-200 outline-none'
+        : 'qty-input flex-1 min-w-0 h-8 text-center text-sm font-extrabold text-slate-900 bg-white border border-slate-300 rounded-lg focus:border-blue-600 focus:ring-2 focus:ring-blue-200 outline-none';
+
+      touchLocation(item);
+      saveData();
+      updateSummary();
+      updateFilterChips();
+    });
+
+    // Adicionar novo local
+    document.getElementById('addForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('newLocationName');
+      const name = input.value.trim();
+      if (!name) return;
+      locations.push({
+        id: 'loc-' + Date.now(),
+        name,
+        a4: 0,
+        a3: 0,
+        ribbon: 0,
+        couche: 0,
+        gat: 0,
+        notebook: false,
+        note: '',
+        noteUpdatedAt: null,
+        updatedAt: new Date().toISOString()
+      });
+      input.value = '';
+      saveData();
+      render();
+      showToast('Local adicionado!');
+    });
+
+    // Copiar resumo (respeita filtro/busca ativos e ordenação, mantendo formato para WhatsApp)
+    document.getElementById('copyBtn').addEventListener('click', () => {
+      const hasActiveViewFilter = activeFilter !== 'all' || searchQuery.trim().length > 0;
+      let targetList;
+
+      if (hasActiveViewFilter) {
+        targetList = getFilteredAndSortedLocations();
+      } else {
+        const activeItems = locations.filter((l) => getLocationTotal(l) > 0 || l.notebook);
+        targetList = activeItems.length > 0 ? activeItems : locations;
+      }
+
+      if (targetList.length === 0) {
+        showToast('Nenhum local no filtro atual.');
+        return;
+      }
+
+      const filterLabels = {
+        all: 'Geral',
+        today: 'Editados hoje',
+        hasItems: 'Com itens (>0)',
+        notebook: 'Com Notebook (X)',
+        pending: 'Pendentes / Zerados',
+        special: 'Ribbon / Etiquetas'
+      };
+
+      const totalItems = targetList.reduce((sum, loc) => sum + getLocationTotal(loc), 0);
+      const totalNotebooks = targetList.filter((l) => l.notebook).length;
+      const lines = targetList.map(
+        (l) =>
+          `• ${l.name}: A4=${l.a4}, A3=${l.a3}, Ribbon=${l.ribbon}, Etq. Couchê=${l.couche}, Etq. GAT=${l.gat} | Notebook: ${l.notebook ? 'X' : '—'}${
+            l.note ? ` | Obs. (${formatShortDate(l.noteUpdatedAt)}): ${l.note}` : ''
+          }`
+      );
+
+      const header = hasActiveViewFilter
+        ? `Resumo da Coleta (${filterLabels[activeFilter] || 'Filtrado'}):`
+        : 'Resumo da Coleta:';
+      const text = `${header}\n${lines.join('\n')}\n\nTotal de itens: ${totalItems} | Notebooks: ${totalNotebooks}`;
+
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(hasActiveViewFilter ? 'Resumo filtrado copiado!' : 'Resumo copiado!');
+      } catch (err) {
+        console.error('Erro ao copiar:', err);
+        showToast('Não foi possível copiar.');
+      }
+      document.body.removeChild(textarea);
+    });
+
+    // Modal Rename
+    document.getElementById('cancelRenameBtn').addEventListener('click', () => closeModal(modalRename));
+    document.getElementById('confirmRenameBtn').addEventListener('click', () => {
+      const newName = renameInput.value.trim();
+      if (!newName) {
+        renameError.classList.remove('hidden');
+        return;
+      }
+      const item = locations.find((l) => l.id === activeRenameId);
+      if (item) {
+        item.name = newName;
+        touchLocation(item);
+        saveData();
+        render();
+        showToast('Local atualizado!');
+      }
+      activeRenameId = null;
+      closeModal(modalRename);
+    });
+    renameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('confirmRenameBtn').click();
+    });
+
+    // Modal Delete
+    document.getElementById('cancelDeleteBtn').addEventListener('click', () => closeModal(modalDelete));
+    document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+      if (activeDeleteId) {
+        locations = locations.filter((l) => l.id !== activeDeleteId);
+        activeDeleteId = null;
+        saveData();
+        render();
+        showToast('Local removido.');
+      }
+      closeModal(modalDelete);
+    });
+
+    // Modal Reset
+    document.getElementById('resetBtn').addEventListener('click', () => openModal(modalReset));
+    document.getElementById('cancelResetBtn').addEventListener('click', () => closeModal(modalReset));
+    document.getElementById('confirmResetBtn').addEventListener('click', () => {
+      locations.forEach((l) => {
+        l.a4 = 0;
+        l.a3 = 0;
+        l.ribbon = 0;
+        l.couche = 0;
+        l.gat = 0;
+        l.notebook = false;
+        l.updatedAt = null;
+      });
+      saveData();
+      render();
+      closeModal(modalReset);
+      showToast('Contagens zeradas!');
+    });
+
+    // Modal Observação
+    document.getElementById('cancelNoteBtn').addEventListener('click', () => closeModal(modalNote));
+    document.getElementById('saveNoteBtn').addEventListener('click', () => {
+      const item = locations.find((l) => l.id === activeNoteId);
+      if (item) {
+        const text = noteInput.value.trim();
+        item.note = text;
+        item.noteUpdatedAt = text ? new Date().toISOString() : null;
+        touchLocation(item);
+        saveData();
+        render();
+        showToast(text ? 'Observação salva!' : 'Observação removida.');
+      }
+      activeNoteId = null;
+      closeModal(modalNote);
+    });
+    clearNoteBtn.addEventListener('click', () => {
+      const item = locations.find((l) => l.id === activeNoteId);
+      if (item) {
+        item.note = '';
+        item.noteUpdatedAt = null;
+        touchLocation(item);
+        saveData();
+        render();
+        showToast('Observação apagada.');
+      }
+      activeNoteId = null;
+      closeModal(modalNote);
+    });
+
+    // Fechar modais ao clicar fora
+    [modalRename, modalDelete, modalReset, modalNote].forEach((m) => {
+      m.addEventListener('click', (e) => {
+        if (e.target === m) closeModal(m);
+      });
+    });
+
+    // Renderização inicial
+    render();
+  </script>
+</body>
+</html>
