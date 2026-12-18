@@ -281,25 +281,52 @@
     Copiado!
   </div>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      deleteDoc,
+      onSnapshot,
+      collection,
+      writeBatch
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+    // Configuração do seu projeto Firebase
+    const firebaseConfig = {
+      apiKey: 'AIzaSyApVX9rhIk55i7cenN3es4u24R2AvNG0to',
+      authDomain: 'controle-imbetiba-sonda.firebaseapp.com',
+      projectId: 'controle-imbetiba-sonda',
+      storageBucket: 'controle-imbetiba-sonda.firebasestorage.app',
+      messagingSenderId: '991167031762',
+      appId: '1:991167031762:web:cbce2cdc7c1b5a612d400b',
+      measurementId: 'G-HLZLMHJ3NK'
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const appId = 'controle-imbetiba-sonda';
+    const locationsCol = collection(db, 'artifacts', appId, 'public', 'data', 'locations');
+
+    let currentUser = null;
+    let isCloudReady = false;
+    let unsubscribeSnapshot = null;
+
     const STORAGE_KEY = 'controle_suprimentos_imbetiba_v4';
     const LEGACY_STORAGE_KEY_V3 = 'controle_suprimentos_imbetiba_v3';
 
     const SUPPLY_FIELDS = [
-      { key: 'a4', label: 'Papel A4' },
-      { key: 'a3', label: 'Papel A3' },
+      { key: 'a4', label: 'A4' },
+      { key: 'a3', label: 'A3' },
       { key: 'ribbon', label: 'Ribbon' },
       { key: 'couche', label: 'Etiqueta Couchê' },
       { key: 'gat', label: 'Etiqueta GAT' }
     ];
 
-    // Lista inicial única dos locais de Imbetiba enviados pelo usuário
-    const RAW_LOCATIONS = [
-      'RJ / IMBETIBA / SALA DE CONTROLE',
-      'RJ / IMBETIBA / ESTOQUE SONDA',
-      'BC / IMBETIBA / TERREO / BLOCO 105',
-      'BC / IMBETIBA / TERREO / 207, NORMATEL, LADO PRAIA.',
-      'BC / IMBETIBA / TERREO / BLOCO 332, LADO PRAIA.',
+    const DEFAULT_LOCATION_NAMES = [
       'BC / IMBETIBA / TERREO / FERRADAES - CORREDOR',
       'BC / IMBETIBA / 01 ANDAR / PREDIO 106 - CORREDOR - LADO ESQUERDO',
       'BC / IMBETIBA / TERREO / PREDIO 106 - CORREDOR COI - LADO ESQUERDO',
@@ -342,145 +369,216 @@
       'BC / IMBETIBA / TERREO / PREDIO 108 - SALA ENGENHARIA',
       'BC / IMBETIBA / TERREO / BLOCO 124 - SL DE AVALIACAO',
       'BC / IMBETIBA / TERREO / BLOCO 313',
-      'BC / IMBETIBA / 01 ANDAR / PREDIO 207 - LADO RUA',
-      'BC / IMBETIBA / TERREO / PREDIO CASELI - CORREDOR',
-      'BC / IMBETIBA / 01 ANDAR / PREDIO 102 - COMUNICACAO E MARCAS',
-      'BC / IMBETIBA / 01 ANDAR / BLOCO 101 - SALA DA SEGURANCA',
-      'BC / IMBETIBA / 01 ANDAR / PREDIO 103',
-      'BC / IMBETIBA / 01 ANDAR / PREDIO 124 - EFDEA',
-      'BC / IMBETIBA / TERREO / GALPAO 203 OFICINA DE MANUTENCAO',
-      'BC / IMBETIBA / TERREO / BLOCO 107 - CORREDOR',
-      'BC / IMBETIBA / 06 ANDAR / PREDIO 219 EDIFICIO CASELI 6º SALA GERENCIA UNBC',
-      'BC / IMBETIBA / TERREO / BLOCO 102 - POSTO MEDICO - CONSULTORIO 8',
-      'BC / IMBETIBA / TERREO / PREDIO 102 CONSULTORIO 11',
-      'BC / IMBETIBA / 02 ANDAR / PREDIO 108 - CORREDOR',
-      'BC / IMBETIBA / 01 ANDAR / PREDIO 125 - SALA NORMATEL / OPERACOES',
-      'BC / IMBETIBA / PREDIO 305',
-      'BC / IMBETIBA / TERREO / BLOCO 327 - SALA 1',
-      'BC / IMBETIBA / TERREO / PREDIO 213 - SALA ATREX EXTERNA',
-      'BC / IMBETIBA / TERREO / BLOCO 111 - CPD - SALA COFRE',
-      'BC / IMBETIBA / 02 ANDAR / PREDIO 124 - CGOR',
-      'BC / IMBETIBA / TERREO / BLOCO 313 - VIDEO WALL',
-      'BC / IMBETIBA / TERREO / BLOCO 207 - GALPAO ALMOXARIFADO',
-      'BC / IMBETIBA / 01 ANDAR / BLOCO 107 SALA DO SUPREME OS',
-      'BC / IMBETIBA / 01 ANDAR / PREDIO 102 - SALA SERVICO DE SAUDE',
-      'BC / IMBETIBA / TERREO / PREDIO 118 - E.T.E',
-      'BC / IMBETIBA / TERREO / BLOCO 202C - FERRAMENTARIA DO SPIE (AO LADO DO BANHEIRO)',
-      'BC / IMBETIBA / 01 ANDAR / BLOCO 202 B - SALA 3',
-      'BC / IMBETIBA / TERREO / PREDIO 124 - EXPLORACAO',
-      'BC / IMBETIBA / TERREO / GALPAO 203 OFICINA DE MANUTENCAO SALA DE DESENHO',
-      'BC / IMBETIBA / TERREO / PREDIO 203 - GALPAO OFICINA / SALA PLANEJAMENTO',
-      'BC / IMBETIBA / TERREO / PREDIO 213 - SALA 13',
-      'BC / IMBETIBA / TERREO / PREDIO 213 - ATREX 1 - AREA DE RECEBIMENTO',
-      'BC / IMBETIBA / TERREO / PREDIO 202 B - SALA INFOTEC',
-      'BC / IMBETIBA / 01 ANDAR / BL 203 - LADO PRAIA.',
-      'BC / IMBETIBA / TERREO / BLOCO 203 - SALA DA MECANICA / LADO RUA',
-      'BC / IMBETIBA / 01 ANDAR / PREDIO 101 - JURIDICO',
-      'BC / IMBETIBA / 01 ANDAR / PREDIO 207 - CORREDOR',
-      'BC / IMBETIBA / TERREO / BLOCO 330 - SALA DE ANCORAGEM - PIER'
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 207 - LADO RUA'
     ];
 
-    const defaultData = RAW_LOCATIONS.map((name, idx) => ({
-      id: String(idx + 1),
-      name,
-      a4: 0,
-      a3: 0,
-      ribbon: 0,
-      couche: 0,
-      gat: 0,
-      notebook: false,
-      note: '',
-      noteUpdatedAt: null,
-      updatedAt: null
-    }));
+    function normalizeLocations(list) {
+      if (!Array.isArray(list)) return [];
+      return list.map((item, idx) => ({
+        id: String(item.id || `loc-${idx + 1}`),
+        name: String(item.name || '').trim(),
+        a4: Math.max(0, Number(item.a4) || 0),
+        a3: Math.max(0, Number(item.a3) || 0),
+        ribbon: Math.max(0, Number(item.ribbon) || 0),
+        couche: Math.max(0, Number(item.couche ?? item.papelTermico) || 0),
+        gat: Math.max(0, Number(item.gat) || 0),
+        notebook: Boolean(item.notebook),
+        note: typeof item.note === 'string' ? item.note : '',
+        noteUpdatedAt: item.noteUpdatedAt || null,
+        updatedAt: item.updatedAt || null
+      }));
+    }
 
-    // Estado
-    let locations = loadData();
-    let searchQuery = '';
-    let activeFilter = 'all';
-    let sortMode = 'default';
-    let activeRenameId = null;
-    let activeDeleteId = null;
-    let activeNoteId = null;
-    let statusTimer = null;
-    let toastTimer = null;
+    function loadInitialLocations() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY_V3);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return normalizeLocations(parsed);
+          }
+        }
+      } catch (err) {
+        console.error('Erro ao carregar localStorage:', err);
+      }
+      return DEFAULT_LOCATION_NAMES.map((name, idx) => ({
+        id: String(idx + 1),
+        name,
+        a4: 0,
+        a3: 0,
+        ribbon: 0,
+        couche: 0,
+        gat: 0,
+        notebook: false,
+        note: '',
+        noteUpdatedAt: null,
+        updatedAt: null
+      }));
+    }
 
-    // Elementos de UI
-    const listEl = document.getElementById('locationsList');
+    // Referências de DOM
+    const saveStatusEl = document.getElementById('saveStatus');
+    const totalItemsEl = document.getElementById('totalItems');
+    const totalNotebooksEl = document.getElementById('totalNotebooks');
     const searchInput = document.getElementById('searchInput');
     const clearSearchBtn = document.getElementById('clearSearchBtn');
     const filterBarEl = document.getElementById('filterBar');
     const sortSelectEl = document.getElementById('sortSelect');
     const visibleCountEl = document.getElementById('visibleCount');
-    const totalItemsEl = document.getElementById('totalItems');
-    const totalNotebooksEl = document.getElementById('totalNotebooks');
-    const saveStatusEl = document.getElementById('saveStatus');
+    const listEl = document.getElementById('locationsList');
     const toastEl = document.getElementById('toast');
 
-    // Modais
     const modalRename = document.getElementById('modalRename');
     const renameInput = document.getElementById('renameInput');
     const renameError = document.getElementById('renameError');
+
     const modalDelete = document.getElementById('modalDelete');
     const deleteMsg = document.getElementById('deleteMsg');
+
     const modalReset = document.getElementById('modalReset');
+
     const modalNote = document.getElementById('modalNote');
     const noteLocationName = document.getElementById('noteLocationName');
     const noteInput = document.getElementById('noteInput');
     const noteTimestamp = document.getElementById('noteTimestamp');
     const clearNoteBtn = document.getElementById('clearNoteBtn');
 
-    function normalizeLocations(parsed) {
-      return parsed.map((loc, idx) => ({
-        id: String(loc.id || idx + 1),
-        name: loc.name || 'Local sem nome',
-        a4: Math.max(0, Number(loc.a4) || 0),
-        a3: Math.max(0, Number(loc.a3) || 0),
-        ribbon: Math.max(0, Number(loc.ribbon) || 0),
-        couche: Math.max(0, Number(loc.couche ?? loc.termico) || 0),
-        gat: Math.max(0, Number(loc.gat) || 0),
-        notebook: Boolean(loc.notebook),
-        note: typeof loc.note === 'string' ? loc.note : '',
-        noteUpdatedAt: loc.noteUpdatedAt || null,
-        updatedAt: loc.updatedAt || null
-      }));
-    }
-
-    function loadData() {
-      try {
-        // Prioriza a nova chave v4
-        const savedV4 = localStorage.getItem(STORAGE_KEY);
-        if (savedV4) {
-          const parsed = JSON.parse(savedV4);
-          if (Array.isArray(parsed)) return normalizeLocations(parsed);
-        }
-        // Migração automática compatível caso existam dados na v3
-        const savedV3 = localStorage.getItem(LEGACY_STORAGE_KEY_V3);
-        if (savedV3) {
-          const parsedV3 = JSON.parse(savedV3);
-          if (Array.isArray(parsedV3)) {
-            const migrated = normalizeLocations(parsedV3);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
-            return migrated;
-          }
-        }
-      } catch (err) {
-        console.error('Erro ao carregar dados do localStorage:', err);
-      }
-      return defaultData.map((d) => ({ ...d }));
-    }
+    // Estado da aplicação
+    let locations = loadInitialLocations();
+    let searchQuery = '';
+    let activeFilter = 'all';
+    let sortMode = 'default';
+    let activeRenameId = null;
+    let activeDeleteId = null;
+    let activeNoteId = null;
+    let toastTimer = null;
 
     function saveData() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(locations));
-        saveStatusEl.textContent = 'Salvo agora';
-        if (statusTimer) clearTimeout(statusTimer);
-        statusTimer = setTimeout(() => {
+        if (!isCloudReady) {
           saveStatusEl.textContent = 'Salvo no aparelho';
-        }, 1200);
+        }
       } catch (err) {
         console.error('Erro ao salvar no localStorage:', err);
-        saveStatusEl.textContent = 'Erro ao salvar';
+      }
+    }
+
+    // Salva um único local na nuvem (Firestore) em tempo real
+    async function saveLocationToCloud(item) {
+      saveData();
+      if (!currentUser || !item) return;
+      try {
+        saveStatusEl.textContent = 'Sincronizando...';
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'locations', String(item.id));
+        await setDoc(ref, {
+          id: String(item.id),
+          name: item.name,
+          a4: Math.max(0, Number(item.a4) || 0),
+          a3: Math.max(0, Number(item.a3) || 0),
+          ribbon: Math.max(0, Number(item.ribbon) || 0),
+          couche: Math.max(0, Number(item.couche) || 0),
+          gat: Math.max(0, Number(item.gat) || 0),
+          notebook: Boolean(item.notebook),
+          note: typeof item.note === 'string' ? item.note : '',
+          noteUpdatedAt: item.noteUpdatedAt || null,
+          updatedAt: item.updatedAt || null
+        });
+        saveStatusEl.textContent = 'Online em tempo real';
+      } catch (err) {
+        console.error('Erro ao salvar no Firestore:', err);
+        saveStatusEl.textContent = 'Erro na nuvem';
+      }
+    }
+
+    // Remove um local da nuvem
+    async function deleteLocationFromCloud(id) {
+      saveData();
+      if (!currentUser || !id) return;
+      try {
+        saveStatusEl.textContent = 'Sincronizando...';
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'locations', String(id));
+        await deleteDoc(ref);
+        saveStatusEl.textContent = 'Online em tempo real';
+      } catch (err) {
+        console.error('Erro ao remover no Firestore:', err);
+        saveStatusEl.textContent = 'Erro na nuvem';
+      }
+    }
+
+    // Atualiza todos os locais em lote (ex.: Zerar contagens ou carga inicial)
+    async function syncAllToCloud(items) {
+      saveData();
+      if (!currentUser || !Array.isArray(items) || items.length === 0) return;
+      try {
+        saveStatusEl.textContent = 'Sincronizando...';
+        const batch = writeBatch(db);
+        items.forEach((item) => {
+          const ref = doc(db, 'artifacts', appId, 'public', 'data', 'locations', String(item.id));
+          batch.set(ref, {
+            id: String(item.id),
+            name: item.name,
+            a4: Math.max(0, Number(item.a4) || 0),
+            a3: Math.max(0, Number(item.a3) || 0),
+            ribbon: Math.max(0, Number(item.ribbon) || 0),
+            couche: Math.max(0, Number(item.couche) || 0),
+            gat: Math.max(0, Number(item.gat) || 0),
+            notebook: Boolean(item.notebook),
+            note: typeof item.note === 'string' ? item.note : '',
+            noteUpdatedAt: item.noteUpdatedAt || null,
+            updatedAt: item.updatedAt || null
+          });
+        });
+        await batch.commit();
+        saveStatusEl.textContent = 'Online em tempo real';
+      } catch (err) {
+        console.error('Erro ao sincronizar lote no Firestore:', err);
+        saveStatusEl.textContent = 'Erro na nuvem';
+      }
+    }
+
+    // Conecta no Firebase Auth (Anônimo) e escuta alterações em tempo real
+    async function initCloudSync() {
+      try {
+        saveStatusEl.textContent = 'Conectando...';
+        const cred = await signInAnonymously(auth);
+        currentUser = cred.user;
+        if (!currentUser) return;
+
+        unsubscribeSnapshot = onSnapshot(
+          locationsCol,
+          async (snapshot) => {
+            if (snapshot.empty && !isCloudReady) {
+              // Primeira vez com banco vazio: sobe a lista inicial de Imbetiba
+              isCloudReady = true;
+              await syncAllToCloud(locations);
+              return;
+            }
+            const cloudItems = [];
+            snapshot.forEach((docSnap) => {
+              cloudItems.push(docSnap.data());
+            });
+            // Ordena mantendo os IDs numéricos originais em ordem
+            cloudItems.sort((a, b) => {
+              const na = parseInt(a.id, 10);
+              const nb = parseInt(b.id, 10);
+              if (!isNaN(na) && !isNaN(nb)) return na - nb;
+              return String(a.id).localeCompare(String(b.id));
+            });
+            locations = normalizeLocations(cloudItems);
+            isCloudReady = true;
+            saveData();
+            render();
+            saveStatusEl.textContent = 'Online em tempo real';
+          },
+          (err) => {
+            console.error('Erro no onSnapshot:', err);
+            saveStatusEl.textContent = 'Offline (local)';
+          }
+        );
+      } catch (err) {
+        console.error('Erro ao iniciar sincronização:', err);
+        saveStatusEl.textContent = 'Offline (local)';
       }
     }
 
@@ -856,17 +954,17 @@
       if (action === 'inc' && field) {
         item[field] = (Number(item[field]) || 0) + 1;
         touchLocation(item);
-        saveData();
+        saveLocationToCloud(item);
         render();
       } else if (action === 'dec' && field) {
         item[field] = Math.max(0, (Number(item[field]) || 0) - 1);
         touchLocation(item);
-        saveData();
+        saveLocationToCloud(item);
         render();
       } else if (action === 'toggle') {
         item.notebook = !item.notebook;
         touchLocation(item);
-        saveData();
+        saveLocationToCloud(item);
         render();
       } else if (action === 'rename') {
         activeRenameId = id;
@@ -922,7 +1020,7 @@
         : 'qty-input flex-1 min-w-0 h-8 text-center text-sm font-extrabold text-slate-900 bg-white border border-slate-300 rounded-lg focus:border-blue-600 focus:ring-2 focus:ring-blue-200 outline-none';
 
       touchLocation(item);
-      saveData();
+      saveLocationToCloud(item);
       updateSummary();
       updateFilterChips();
     });
@@ -933,7 +1031,7 @@
       const input = document.getElementById('newLocationName');
       const name = input.value.trim();
       if (!name) return;
-      locations.push({
+      const newLoc = {
         id: 'loc-' + Date.now(),
         name,
         a4: 0,
@@ -945,9 +1043,10 @@
         note: '',
         noteUpdatedAt: null,
         updatedAt: new Date().toISOString()
-      });
+      };
+      locations.push(newLoc);
       input.value = '';
-      saveData();
+      saveLocationToCloud(newLoc);
       render();
       showToast('Local adicionado!');
     });
@@ -1011,7 +1110,7 @@
 
     // Modal Rename
     document.getElementById('cancelRenameBtn').addEventListener('click', () => closeModal(modalRename));
-    document.getElementById('confirmRenameBtn').addEventListener('click', () => {
+    document.getElementById('confirmRenameBtn').addEventListener('click', async () => {
       const newName = renameInput.value.trim();
       if (!newName) {
         renameError.classList.remove('hidden');
@@ -1021,7 +1120,7 @@
       if (item) {
         item.name = newName;
         touchLocation(item);
-        saveData();
+        saveLocationToCloud(item);
         render();
         showToast('Local atualizado!');
       }
@@ -1036,9 +1135,10 @@
     document.getElementById('cancelDeleteBtn').addEventListener('click', () => closeModal(modalDelete));
     document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
       if (activeDeleteId) {
-        locations = locations.filter((l) => l.id !== activeDeleteId);
+        const idToDelete = activeDeleteId;
+        locations = locations.filter((l) => l.id !== idToDelete);
         activeDeleteId = null;
-        saveData();
+        deleteLocationFromCloud(idToDelete);
         render();
         showToast('Local removido.');
       }
@@ -1058,7 +1158,7 @@
         l.notebook = false;
         l.updatedAt = null;
       });
-      saveData();
+      syncAllToCloud(locations);
       render();
       closeModal(modalReset);
       showToast('Contagens zeradas!');
@@ -1073,7 +1173,7 @@
         item.note = text;
         item.noteUpdatedAt = text ? new Date().toISOString() : null;
         touchLocation(item);
-        saveData();
+        saveLocationToCloud(item);
         render();
         showToast(text ? 'Observação salva!' : 'Observação removida.');
       }
@@ -1086,7 +1186,7 @@
         item.note = '';
         item.noteUpdatedAt = null;
         touchLocation(item);
-        saveData();
+        saveLocationToCloud(item);
         render();
         showToast('Observação apagada.');
       }
@@ -1101,8 +1201,9 @@
       });
     });
 
-    // Renderização inicial
+    // Renderização inicial e conexão em tempo real
     render();
+    initCloudSync();
   </script>
 </body>
 </html>
