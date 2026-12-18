@@ -38,15 +38,6 @@
     input[type='number'] {
       -moz-appearance: textfield;
     }
-    /* Animação suave para modais e toast */
-    @keyframes fadeSlideUp {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-fade-up {
-      animation: fadeSlideUp 0.18s ease-out forwards;
-    }
-    /* Esconde a barra de rolagem horizontal nos filtros mantendo o scroll suave */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -56,39 +47,78 @@
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-900 min-h-screen pb-28">
+<body class="bg-gradient-to-b from-slate-100 via-slate-100 to-slate-200/70 text-slate-900 min-h-screen pb-10">
 
-  <!-- Cabeçalho fixo escuro (#0f172a) -->
-  <header class="sticky top-0 z-30 bg-[#0f172a] text-white shadow-md">
+  <!-- Cabeçalho fixo escuro moderno -->
+  <header class="sticky top-0 z-30 bg-gradient-to-br from-slate-950 via-[#0f172a] to-indigo-950 text-white shadow-lg border-b border-white/10">
     <div class="max-w-2xl mx-auto px-4 pt-3.5 pb-3.5 space-y-2.5">
-      <!-- Linha superior: Título e badge de status -->
-      <div class="flex items-center justify-between gap-2">
-        <h1 class="text-lg font-bold tracking-tight leading-tight">Controle de Suprimentos</h1>
-        <span id="saveStatus" class="text-[11px] font-semibold text-emerald-300 bg-emerald-500/20 border border-emerald-400/30 px-2.5 py-1 rounded-full whitespace-nowrap shrink-0">
+      <!-- Linha superior: Título, crédito e badge de status -->
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none text-white">
+            CONTROLE DE SUPRIMENTOS
+          </h1>
+          <p class="text-[10px] font-medium text-slate-400 tracking-wide mt-1">
+            Feito por Jean Melo
+          </p>
+        </div>
+        <span id="saveStatus" class="text-[11px] font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-1 rounded-full whitespace-nowrap shrink-0 backdrop-blur-sm">
           Salvo no aparelho
         </span>
       </div>
 
+      <!-- Abas de navegação: Papel vs Tintas e Caixa de Manutenção -->
+      <div class="grid grid-cols-2 gap-1.5 bg-white/10 p-1 rounded-xl border border-white/10">
+        <button
+          type="button"
+          id="tabPaper"
+          class="h-9 rounded-lg text-xs font-bold transition cursor-pointer bg-white text-slate-900 shadow-sm flex items-center justify-center gap-1.5"
+        >
+          <span>📄</span>
+          <span>Papel</span>
+        </button>
+        <button
+          type="button"
+          id="tabInk"
+          class="h-9 rounded-lg text-xs font-bold transition cursor-pointer text-slate-200 hover:bg-white/10 flex items-center justify-center gap-1.5"
+        >
+          <span>🖨️</span>
+          <span class="truncate">Tintas e Manutenção</span>
+        </button>
+      </div>
+
       <!-- Resumo: Total de itens e Levar notebook -->
+      <div id="paperHeaderControls" class="space-y-2.5">
       <div class="grid grid-cols-2 gap-2.5">
-        <div class="bg-white/10 border border-white/15 rounded-xl px-3 py-2">
-          <span class="block text-[11px] text-slate-300 font-medium">Total de itens</span>
-          <span id="totalItems" class="block text-xl font-extrabold text-white leading-tight mt-0.5">0</span>
+        <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl px-3.5 py-2.5 shadow-inner flex items-center justify-between">
+          <div>
+            <span class="block text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Total de itens</span>
+            <span id="totalItems" class="block text-2xl font-extrabold text-white leading-tight mt-0.5">0</span>
+          </div>
+          <div class="w-9 h-9 rounded-xl bg-blue-500/20 border border-blue-400/25 flex items-center justify-center text-base">
+            📦
+          </div>
         </div>
-        <div class="bg-white/10 border border-white/15 rounded-xl px-3 py-2">
-          <span class="block text-[11px] text-slate-300 font-medium">Levar notebook</span>
-          <span id="totalNotebooks" class="block text-xl font-extrabold text-white leading-tight mt-0.5">0 locais</span>
+        <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl px-3.5 py-2.5 shadow-inner flex items-center justify-between">
+          <div>
+            <span class="block text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Levar notebook</span>
+            <span id="totalNotebooks" class="block text-xl font-extrabold text-white leading-tight mt-0.5">0 locais</span>
+          </div>
+          <div class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-400/25 flex items-center justify-center text-base">
+            💻
+          </div>
         </div>
       </div>
 
       <!-- Barra de busca rápida -->
       <div class="relative flex items-center">
+        <span class="absolute left-3.5 text-slate-400 text-sm pointer-events-none">🔍</span>
         <input
           type="search"
           id="searchInput"
           placeholder="Buscar local (ex.: 102, consultorio, 213...)"
           autocomplete="off"
-          class="w-full h-11 rounded-xl border border-white/20 bg-white/10 text-white placeholder-slate-400 pl-3.5 pr-10 text-sm focus:bg-white focus:text-slate-900 focus:placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+          class="w-full h-11 rounded-xl border border-white/15 bg-white/10 text-white placeholder-slate-400 pl-9 pr-10 text-sm focus:bg-white focus:text-slate-900 focus:placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400 transition shadow-sm"
         />
         <button
           type="button"
@@ -127,11 +157,12 @@
           <span class="badge px-1.5 py-0.5 rounded-full text-[10px] font-bold">0</span>
         </button>
       </div>
+      </div>
     </div>
   </header>
 
-  <!-- Conteúdo Principal -->
-  <main class="max-w-2xl mx-auto px-3.5 py-3.5 space-y-3">
+  <!-- Conteúdo Principal: Área do Papel -->
+  <main id="paperSection" class="max-w-2xl mx-auto px-3.5 py-3.5 space-y-3">
     <!-- Barra informativa e ordenação -->
     <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 font-medium px-1">
       <span id="visibleCount">Exibindo locais</span>
@@ -168,27 +199,37 @@
         Adicionar
       </button>
     </form>
-  </main>
 
-  <!-- Barra fixa inferior -->
-  <div class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-2px_10px_rgba(0,0,0,0.06)] z-20">
-    <div class="max-w-2xl mx-auto px-3.5 py-3 grid grid-cols-2 gap-2.5">
-      <button
-        type="button"
-        id="copyBtn"
-        class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-900 border border-slate-300 text-sm font-semibold transition cursor-pointer"
-      >
-        Copiar resumo
-      </button>
+    <!-- Área de ação crítica (no final da página para evitar toques acidentais) -->
+    <div class="pt-4 pb-2 flex justify-center">
       <button
         type="button"
         id="resetBtn"
-        class="h-12 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-[0.98] text-rose-700 border border-rose-200 text-sm font-semibold transition cursor-pointer"
+        class="h-9 px-4 rounded-xl bg-rose-50/70 hover:bg-rose-100 active:scale-[0.98] text-rose-600 border border-rose-200/80 text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-1.5"
       >
-        Zerar contagens
+        <span>↺</span>
+        <span>Zerar todas as contagens</span>
       </button>
     </div>
-  </div>
+  </main>
+
+  <!-- Conteúdo Principal: Área de Tintas e Caixa de Manutenção -->
+  <section id="inkSection" class="hidden max-w-2xl mx-auto px-3.5 py-6">
+    <div class="bg-white border border-slate-200/90 rounded-2xl p-8 text-center shadow-sm space-y-3">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-2xl">
+        🖨️
+      </div>
+      <div class="space-y-1">
+        <h2 class="text-base font-extrabold text-slate-900">Tintas e Caixa de Manutenção</h2>
+        <p class="text-sm text-slate-500 max-w-xs mx-auto">
+          Esta área está pronta e aguardando os dados. Amanhã é só enviar a lista que já adicionamos os controles aqui!
+        </p>
+      </div>
+      <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-3 py-1 rounded-full">
+        Em breve • Sem itens cadastrados
+      </span>
+    </div>
+  </section>
 
   <!-- Modal: Renomear Local -->
   <div id="modalRename" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4">
@@ -277,8 +318,8 @@
   </div>
 
   <!-- Toast de Feedback -->
-  <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-full bg-[#0f172a] text-white text-sm font-medium shadow-lg animate-fade-up whitespace-nowrap">
-    Copiado!
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-full bg-[#0f172a] text-white text-sm font-medium shadow-lg animate-fade-up whitespace-nowrap">
+    Salvo!
   </div>
 
   <script type="module">
@@ -383,6 +424,7 @@
         couche: Math.max(0, Number(item.couche ?? item.papelTermico) || 0),
         gat: Math.max(0, Number(item.gat) || 0),
         notebook: Boolean(item.notebook),
+        notebookUpdatedAt: item.notebookUpdatedAt || null,
         note: typeof item.note === 'string' ? item.note : '',
         noteUpdatedAt: item.noteUpdatedAt || null,
         updatedAt: item.updatedAt || null
@@ -410,10 +452,40 @@
         couche: 0,
         gat: 0,
         notebook: false,
+        notebookUpdatedAt: null,
         note: '',
         noteUpdatedAt: null,
         updatedAt: null
       }));
+    }
+
+    const NOTEBOOK_TTL_MS = 24 * 60 * 60 * 1000;
+
+    // Desmarca automaticamente "Levar notebook" se já passaram 24 horas desde a marcação
+    function clearExpiredNotebooks(items, syncCloud = false) {
+      if (!Array.isArray(items)) return false;
+      const now = Date.now();
+      let changed = false;
+      const expiredItems = [];
+
+      items.forEach((item) => {
+        if (!item.notebook) return;
+        const refIso = item.notebookUpdatedAt || item.updatedAt;
+        const refTime = refIso ? new Date(refIso).getTime() : 0;
+        if (!refTime || isNaN(refTime) || now - refTime >= NOTEBOOK_TTL_MS) {
+          item.notebook = false;
+          item.notebookUpdatedAt = null;
+          changed = true;
+          expiredItems.push(item);
+        }
+      });
+
+      if (changed && syncCloud && currentUser && expiredItems.length > 0) {
+        syncAllToCloud(expiredItems);
+      } else if (changed) {
+        saveData();
+      }
+      return changed;
     }
 
     // Referências de DOM
@@ -480,6 +552,7 @@
           couche: Math.max(0, Number(item.couche) || 0),
           gat: Math.max(0, Number(item.gat) || 0),
           notebook: Boolean(item.notebook),
+          notebookUpdatedAt: item.notebookUpdatedAt || null,
           note: typeof item.note === 'string' ? item.note : '',
           noteUpdatedAt: item.noteUpdatedAt || null,
           updatedAt: item.updatedAt || null
@@ -524,6 +597,7 @@
             couche: Math.max(0, Number(item.couche) || 0),
             gat: Math.max(0, Number(item.gat) || 0),
             notebook: Boolean(item.notebook),
+            notebookUpdatedAt: item.notebookUpdatedAt || null,
             note: typeof item.note === 'string' ? item.note : '',
             noteUpdatedAt: item.noteUpdatedAt || null,
             updatedAt: item.updatedAt || null
@@ -567,6 +641,7 @@
             });
             locations = normalizeLocations(cloudItems);
             isCloudReady = true;
+            clearExpiredNotebooks(locations, true);
             saveData();
             render();
             saveStatusEl.textContent = 'Online em tempo real';
@@ -782,7 +857,11 @@
 
       filtered.forEach((loc) => {
         const card = document.createElement('div');
-        card.className = `bg-white border ${loc.notebook ? 'border-blue-400 ring-1 ring-blue-100' : 'border-slate-200'} rounded-2xl p-2.5 shadow-xs space-y-2 transition`;
+        card.className = `bg-white border ${
+          loc.notebook
+            ? 'border-blue-400 ring-2 ring-blue-100 shadow-md shadow-blue-900/5'
+            : 'border-slate-200/90 shadow-sm'
+        } rounded-2xl p-3 space-y-2.5 transition`;
 
         const updatedLabel = formatUpdatedAt(loc.updatedAt);
         const editedBadgeHtml = `<span class="inline-flex items-center gap-1 text-[10px] font-medium ${
@@ -890,7 +969,7 @@
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <span class="text-[11px] font-bold uppercase tracking-wide ${loc.notebook ? 'text-[#2563eb]' : 'text-slate-600'}">
-                Notebook
+                Levar notebook
               </span>
               <button
                 type="button"
@@ -963,6 +1042,7 @@
         render();
       } else if (action === 'toggle') {
         item.notebook = !item.notebook;
+        item.notebookUpdatedAt = item.notebook ? new Date().toISOString() : null;
         touchLocation(item);
         saveLocationToCloud(item);
         render();
@@ -1040,6 +1120,7 @@
         couche: 0,
         gat: 0,
         notebook: false,
+        notebookUpdatedAt: null,
         note: '',
         noteUpdatedAt: null,
         updatedAt: new Date().toISOString()
@@ -1049,63 +1130,6 @@
       saveLocationToCloud(newLoc);
       render();
       showToast('Local adicionado!');
-    });
-
-    // Copiar resumo (respeita filtro/busca ativos e ordenação, mantendo formato para WhatsApp)
-    document.getElementById('copyBtn').addEventListener('click', () => {
-      const hasActiveViewFilter = activeFilter !== 'all' || searchQuery.trim().length > 0;
-      let targetList;
-
-      if (hasActiveViewFilter) {
-        targetList = getFilteredAndSortedLocations();
-      } else {
-        const activeItems = locations.filter((l) => getLocationTotal(l) > 0 || l.notebook);
-        targetList = activeItems.length > 0 ? activeItems : locations;
-      }
-
-      if (targetList.length === 0) {
-        showToast('Nenhum local no filtro atual.');
-        return;
-      }
-
-      const filterLabels = {
-        all: 'Geral',
-        today: 'Editados hoje',
-        hasItems: 'Com itens (>0)',
-        notebook: 'Com Notebook (X)',
-        pending: 'Pendentes / Zerados',
-        special: 'Ribbon / Etiquetas'
-      };
-
-      const totalItems = targetList.reduce((sum, loc) => sum + getLocationTotal(loc), 0);
-      const totalNotebooks = targetList.filter((l) => l.notebook).length;
-      const lines = targetList.map(
-        (l) =>
-          `• ${l.name}: A4=${l.a4}, A3=${l.a3}, Ribbon=${l.ribbon}, Etq. Couchê=${l.couche}, Etq. GAT=${l.gat} | Notebook: ${l.notebook ? 'X' : '—'}${
-            l.note ? ` | Obs. (${formatShortDate(l.noteUpdatedAt)}): ${l.note}` : ''
-          }`
-      );
-
-      const header = hasActiveViewFilter
-        ? `Resumo da Coleta (${filterLabels[activeFilter] || 'Filtrado'}):`
-        : 'Resumo da Coleta:';
-      const text = `${header}\n${lines.join('\n')}\n\nTotal de itens: ${totalItems} | Notebooks: ${totalNotebooks}`;
-
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.focus();
-      textarea.select();
-      try {
-        document.execCommand('copy');
-        showToast(hasActiveViewFilter ? 'Resumo filtrado copiado!' : 'Resumo copiado!');
-      } catch (err) {
-        console.error('Erro ao copiar:', err);
-        showToast('Não foi possível copiar.');
-      }
-      document.body.removeChild(textarea);
     });
 
     // Modal Rename
@@ -1156,6 +1180,7 @@
         l.couche = 0;
         l.gat = 0;
         l.notebook = false;
+        l.notebookUpdatedAt = null;
         l.updatedAt = null;
       });
       syncAllToCloud(locations);
@@ -1201,9 +1226,41 @@
       });
     });
 
+    // Alternância entre abas: Papel / Tintas e Caixa de Manutenção
+    const tabPaperBtn = document.getElementById('tabPaper');
+    const tabInkBtn = document.getElementById('tabInk');
+    const paperHeaderControls = document.getElementById('paperHeaderControls');
+    const paperSection = document.getElementById('paperSection');
+    const inkSection = document.getElementById('inkSection');
+
+    function setActiveTab(tab) {
+      const isPaper = tab === 'paper';
+      paperHeaderControls.classList.toggle('hidden', !isPaper);
+      paperSection.classList.toggle('hidden', !isPaper);
+      inkSection.classList.toggle('hidden', isPaper);
+
+      if (isPaper) {
+        tabPaperBtn.className = 'h-9 rounded-lg text-xs font-bold transition cursor-pointer bg-white text-slate-900 shadow-sm flex items-center justify-center gap-1.5';
+        tabInkBtn.className = 'h-9 rounded-lg text-xs font-bold transition cursor-pointer text-slate-200 hover:bg-white/10 flex items-center justify-center gap-1.5';
+      } else {
+        tabInkBtn.className = 'h-9 rounded-lg text-xs font-bold transition cursor-pointer bg-white text-slate-900 shadow-sm flex items-center justify-center gap-1.5';
+        tabPaperBtn.className = 'h-9 rounded-lg text-xs font-bold transition cursor-pointer text-slate-200 hover:bg-white/10 flex items-center justify-center gap-1.5';
+      }
+    }
+
+    tabPaperBtn.addEventListener('click', () => setActiveTab('paper'));
+    tabInkBtn.addEventListener('click', () => setActiveTab('ink'));
+
     // Renderização inicial e conexão em tempo real
+    clearExpiredNotebooks(locations, false);
     render();
     initCloudSync();
+    // Verifica periodicamente (a cada 5 min) se algum notebook completou 24h
+    setInterval(() => {
+      if (clearExpiredNotebooks(locations, true)) {
+        render();
+      }
+    }, 5 * 60 * 1000);
   </script>
 </body>
 </html>
