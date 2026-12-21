@@ -1,0 +1,2396 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle de Suprimentos - Imbetiba</title>
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%234f46e5'/%3E%3Cpath d='M17 18c0-3 2-5 5-5h16c7 0 12 5 12 12v21H27c-6 0-10-4-10-10V18Z' fill='%23fff'/%3E%3Cpath d='M24 24h17M24 32h13M24 40h9' stroke='%234f46e5' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='m42 38 7 7-7 7-7-7 7-7Z' fill='%23fbbf24' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --brand: #4f46e5;
+      --brand-dark: #3730a3;
+      --ink: #172033;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background:
+        radial-gradient(circle at 8% 0%, rgba(147, 197, 253, .62), transparent 30rem),
+        radial-gradient(circle at 92% 12%, rgba(103, 232, 249, .38), transparent 28rem),
+        linear-gradient(145deg, #dbeafe 0%, #eff6ff 52%, #e0f2fe 100%) !important;
+      background-attachment: fixed;
+    }
+
+    header {
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .28);
+      background: linear-gradient(110deg, #1e3a8a 0%, #2563eb 58%, #0891b2 100%) !important;
+      border-color: rgba(125, 211, 252, .22) !important;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      flex: 0 0 40px;
+      display: grid;
+      place-items: center;
+      border-radius: 14px;
+      color: white;
+      background: linear-gradient(145deg, #6366f1, #3730a3);
+      box-shadow: 0 7px 16px rgba(79, 70, 229, .28);
+    }
+
+    .brand-mark svg { width: 25px; height: 25px; }
+
+    header .bg-slate-100 {
+      background: rgba(15, 23, 42, .72) !important;
+      border-color: rgba(125, 211, 252, .20) !important;
+    }
+
+    header #exportBackupBtn,
+    header label[for="importBackupInput"] {
+      color: #e0f2fe !important;
+      background: rgba(30, 64, 175, .42) !important;
+      border: 1px solid rgba(125, 211, 252, .22);
+    }
+
+    .edit-name-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 27px;
+      height: 27px;
+      flex: 0 0 27px;
+      border-radius: 9px;
+      color: #6366f1;
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      transition: background .15s ease, color .15s ease, transform .15s ease;
+      cursor: pointer;
+    }
+
+    .edit-name-button:hover {
+      color: white;
+      background: #4f46e5;
+      transform: translateY(-1px);
+    }
+
+    .section-kicker {
+      color: #6366f1;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .rename-modal-input:focus {
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, .13);
+    }
+
+    .brand-title {
+      color: #f8fafc;
+      letter-spacing: -0.025em;
+    }
+
+    .brand-credit {
+      color: #67e8f9;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    #paperSection > div:first-child,
+    #inkSection > div:first-child,
+    #stockSection > div:first-child {
+      background: linear-gradient(135deg, rgba(255,255,255,.96), rgba(224,231,255,.78));
+      box-shadow: 0 10px 26px rgba(79, 70, 229, 0.10);
+      border-color: rgba(129, 140, 248, .42);
+    }
+
+    #paperList > div,
+    #inkList > div,
+    #stockSondaList > div {
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 6px 18px rgba(51, 65, 85, 0.08);
+      transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+    }
+
+    #paperList > div::before,
+    #inkList > div::before,
+    #stockSondaList > div::before {
+      content: '';
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 5px;
+      background: linear-gradient(180deg, #6366f1, #22d3ee);
+      opacity: .9;
+    }
+
+    #paperList > div {
+      background: linear-gradient(135deg, #ffffff 0%, #eef2ff 100%);
+      border-color: #c7d2fe;
+    }
+
+    #paperList > div:nth-child(3n+2) {
+      background: linear-gradient(135deg, #ffffff 0%, #ecfeff 100%);
+      border-color: #a5f3fc;
+    }
+
+    #paperList > div:nth-child(3n+3) {
+      background: linear-gradient(135deg, #ffffff 0%, #f5f3ff 100%);
+      border-color: #ddd6fe;
+    }
+
+    #inkList > div {
+      background: linear-gradient(135deg, #ffffff 0%, #fdf2f8 100%);
+      border-color: #f5b4d2;
+    }
+
+    #inkList > div:nth-child(3n+2) {
+      background: linear-gradient(135deg, #ffffff 0%, #ecfeff 100%);
+      border-color: #99f6e4;
+    }
+
+    #inkList > div:nth-child(3n+3) {
+      background: linear-gradient(135deg, #ffffff 0%, #fff7ed 100%);
+      border-color: #fed7aa;
+    }
+
+    #stockSondaList > div {
+      background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+      border-color: #a7f3d0;
+    }
+
+    #stockSondaList > div::before { background: linear-gradient(180deg, #10b981, #14b8a6); }
+
+    #paperList > div:hover,
+    #inkList > div:hover,
+    #stockSondaList > div:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 28px rgba(51, 65, 85, 0.14);
+    }
+
+    #paperSection > div:nth-last-child(2),
+    #inkSection > div:nth-last-child(1) {
+      background: linear-gradient(135deg, #ffffff, #fefce8);
+      border-color: #fde68a;
+    }
+
+    .paper-filter-chip, .ink-filter-chip {
+      background: rgba(255,255,255,.82) !important;
+    }
+
+    #paperFilterBar .paper-filter-chip[data-paper-filter="alert"] {
+      color: #be123c;
+      border-color: #fda4af;
+      background: #fff1f2 !important;
+    }
+
+    #inkFilterBar .ink-filter-chip[data-ink-filter="hasItems"] {
+      color: #9d174d;
+      border-color: #f9a8d4;
+      background: #fdf2f8 !important;
+    }
+
+    button, label, input, textarea, summary {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
+
+  <!-- Cabeçalho fixo -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs">
+    <div class="max-w-5xl mx-auto px-3 sm:px-4 py-3 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="brand-lockup min-w-0">
+          <div class="brand-mark" aria-label="Logo Controle de Suprimentos">
+            <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <path d="M7 6h12a5 5 0 0 1 5 5v15H12a5 5 0 0 1-5-5V6Z" fill="currentColor" opacity=".96"/>
+              <path d="M11 12h9M11 16h9M11 20h5" stroke="#4f46e5" stroke-width="2" stroke-linecap="round"/>
+              <path d="M20 20h5v6h-5z" fill="#fbbf24"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="brand-title text-base sm:text-lg font-extrabold tracking-tight truncate">
+              Controle de Suprimentos - Imbetiba
+            </h1>
+          <p class="brand-credit">Criado por Jean Melo</p>
+          <p id="syncStatusText" class="text-[11px] sm:text-xs text-slate-500">
+            Conectando ao tempo real...
+          </p>
+        </div>
+
+        <!-- Backup / Restauração -->
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            id="exportBackupBtn"
+            class="h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition cursor-pointer"
+          >
+            Exportar Backup
+          </button>
+          <label
+            for="importBackupInput"
+            class="h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition cursor-pointer flex items-center"
+          >
+            Importar Backup
+          </label>
+          <input id="importBackupInput" type="file" accept="application/json" class="hidden" />
+        </div>
+      </div>
+
+      <!-- Abas principais -->
+      <div class="grid grid-cols-3 gap-1.5 bg-slate-100/90 p-1 rounded-2xl border border-slate-200/80">
+        <button
+          type="button"
+          id="tabPaperBtn"
+          class="h-9 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer bg-white text-indigo-700 shadow-xs"
+        >
+          📄 Papel
+        </button>
+        <button
+          type="button"
+          id="tabInkBtn"
+          class="h-9 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:text-slate-900"
+        >
+          🖨️ Tintas e Manutenção
+        </button>
+        <button
+          type="button"
+          id="tabStockBtn"
+          class="h-9 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer text-slate-600 hover:text-slate-900"
+        >
+          📦 Estoque Sonda
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-3 sm:px-4 py-5 pb-20">
+
+    <!-- ==================== ABA: PAPEL ==================== -->
+    <section id="paperSection" class="space-y-4">
+      <!-- Barra de busca e resumo -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-xs space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h2 class="text-sm sm:text-base font-extrabold text-slate-900">📄 Controle de Papel e Suprimentos</h2>
+          <span id="paperCountBadge" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">
+            0 de 0
+          </span>
+        </div>
+
+        <div class="relative flex items-center">
+          <input
+            type="text"
+            id="paperSearchInput"
+            placeholder="Buscar prédio, bloco, sala ou observação..."
+            class="w-full h-10 pl-3 pr-9 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none text-xs sm:text-sm transition"
+          />
+          <button
+            type="button"
+            id="clearPaperSearchBtn"
+            class="hidden absolute right-2 h-6 w-6 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 text-xs font-bold flex items-center justify-center cursor-pointer"
+          >
+            ×
+          </button>
+        </div>
+
+        <!-- Filtros Papel -->
+        <div id="paperFilterBar" class="flex flex-wrap gap-1.5">
+          <button type="button" data-paper-filter="all" class="paper-filter-chip h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer">
+            <span>Todos</span><span class="badge">0</span>
+          </button>
+          <button type="button" data-paper-filter="alert" class="paper-filter-chip h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer">
+            <span>Em alerta</span><span class="badge">0</span>
+          </button>
+          <button type="button" data-paper-filter="today" class="paper-filter-chip h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer">
+            <span>Editados hoje</span><span class="badge">0</span>
+          </button>
+          <button type="button" data-paper-filter="notebook" class="paper-filter-chip h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer">
+            <span>Levar notebook</span><span class="badge">0</span>
+          </button>
+          <button type="button" data-paper-filter="withNote" class="paper-filter-chip h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer">
+            <span>Com observação</span><span class="badge">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Lista de locais de Papel -->
+      <div id="paperList" class="grid grid-cols-1 gap-3 max-w-2xl mx-auto"></div>
+
+      <!-- Adicionar novo local -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-3">
+        <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">➕ Adicionar novo local</h3>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input
+            type="text"
+            id="newPaperNameInput"
+            placeholder="Ex: BC / IMBETIBA / TERREO / BLOCO 999"
+            class="flex-1 h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none text-xs sm:text-sm"
+          />
+          <button
+            type="button"
+            id="addPaperBtn"
+            class="h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition cursor-pointer"
+          >
+            Adicionar
+          </button>
+        </div>
+
+        <details class="pt-1">
+          <summary class="text-[11px] font-bold text-slate-500 cursor-pointer hover:text-slate-700">
+            Importar vários locais de uma vez (um por linha)
+          </summary>
+          <div class="mt-2 space-y-2">
+            <textarea
+              id="bulkPaperInput"
+              rows="4"
+              placeholder="Cole os locais aqui, um por linha..."
+              class="w-full p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none text-xs"
+            ></textarea>
+            <button
+              type="button"
+              id="bulkPaperAddBtn"
+              class="h-9 px-3 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition cursor-pointer"
+            >
+              Importar lista
+            </button>
+          </div>
+        </details>
+      </div>
+
+      <!-- Zerar contagens (discreto) -->
+      <div class="flex justify-center pt-2">
+        <button
+          type="button"
+          id="openResetPaperModalBtn"
+          class="text-[11px] font-semibold text-rose-500 hover:text-rose-700 underline underline-offset-2 cursor-pointer"
+        >
+          Zerar todas as contagens de papel
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== ABA: TINTAS E MANUTENÇÃO ==================== -->
+    <section id="inkSection" class="hidden space-y-4">
+      <!-- Barra de busca e filtros -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-xs space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h2 class="text-sm sm:text-base font-extrabold text-slate-900">🖨️ Tintas e Caixa de Manutenção</h2>
+          <span id="inkCountBadge" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">
+            0 de 0
+          </span>
+        </div>
+
+        <div class="relative flex items-center">
+          <input
+            type="text"
+            id="inkSearchInput"
+            placeholder="Buscar PRI, local, modelo ou código da tinta..."
+            class="w-full h-10 pl-3 pr-9 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none text-xs sm:text-sm transition"
+          />
+          <button
+            type="button"
+            id="clearInkSearchBtn"
+            class="hidden absolute right-2 h-6 w-6 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-600 text-xs font-bold flex items-center justify-center cursor-pointer"
+          >
+            ×
+          </button>
+        </div>
+
+        <!-- Filtros Tintas -->
+        <div id="inkFilterBar" class="flex flex-wrap gap-1.5">
+          <button type="button" data-ink-filter="all" class="ink-filter-chip h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer">
+            <span>Todos</span><span class="badge">0</span>
+          </button>
+          <button type="button" data-ink-filter="today" class="ink-filter-chip h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer">
+            <span>Editados hoje</span><span class="badge">0</span>
+          </button>
+          <button type="button" data-ink-filter="hasItems" class="ink-filter-chip h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer">
+            <span>Com marcação</span><span class="badge">0</span>
+          </button>
+          <button type="button" data-ink-filter="coletor" class="ink-filter-chip h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer">
+            <span>Coletor</span><span class="badge">0</span>
+          </button>
+          <button type="button" data-ink-filter="empty" class="ink-filter-chip h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer">
+            <span>Sem marcação</span><span class="badge">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Lista de equipamentos (PRIs) -->
+      <div id="inkList" class="grid grid-cols-1 gap-3 max-w-2xl mx-auto"></div>
+
+      <!-- Adicionar nova PRI -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-3">
+        <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">➕ Adicionar equipamento (PRI)</h3>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input
+            type="text"
+            id="newInkNameInput"
+            placeholder="Ex: PRI0015977 | BC / IMBETIBA / TERREO / 207 | AMC400 |"
+            class="flex-1 h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none text-xs sm:text-sm"
+          />
+          <button
+            type="button"
+            id="addInkBtn"
+            class="h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition cursor-pointer"
+          >
+            Adicionar PRI
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ABA: ESTOQUE SONDA ==================== -->
+    <section id="stockSection" class="hidden space-y-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-slate-900">📦 Estoque Sonda</h2>
+            <p class="text-[11px] text-slate-500 mt-1">Registre a quantidade disponível de cada tipo de papel.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">Estoque geral</span>
+        </div>
+      </div>
+      <div id="stockSondaList" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-3xl mx-auto"></div>
+    </section>
+
+    <!-- ==================== RELATÓRIOS ==================== -->
+    <section class="mt-8 bg-gradient-to-br from-indigo-950 via-blue-900 to-cyan-900 rounded-3xl p-4 sm:p-5 shadow-xl border border-cyan-300/20 text-white">
+      <div class="flex items-center justify-between gap-3 flex-wrap">
+        <div>
+          <p class="text-[10px] font-extrabold uppercase tracking-[.16em] text-cyan-200">Fechamento e conferência</p>
+          <h2 class="text-base sm:text-lg font-extrabold mt-1">🖨️ Relatórios para impressão</h2>
+          <p class="text-[11px] text-blue-100 mt-1">Escolha o relatório que deseja conferir ou imprimir.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="printFullReportBtn" class="h-10 px-3.5 rounded-xl bg-white text-indigo-900 hover:bg-cyan-50 text-xs font-extrabold transition cursor-pointer">🧾 Relatório completo</button>
+          <button type="button" id="print12hReportBtn" class="h-10 px-3.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-extrabold transition cursor-pointer">🕘 Últimas 12 horas</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAIS ==================== -->
+
+  <!-- Modal: Editar nome -->
+  <div id="modalRename" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+        <div>
+          <p class="section-kicker">Personalizar cadastro</p>
+          <h3 id="modalRenameTitle" class="text-sm font-extrabold text-slate-900 mt-0.5">Editar nome</h3>
+        </div>
+        <button type="button" id="closeRenameModalBtn" class="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-bold flex items-center justify-center cursor-pointer">×</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <input id="modalRenameInput" type="text" class="rename-modal-input w-full h-11 px-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none text-xs sm:text-sm font-semibold" />
+        <div class="flex justify-end gap-2">
+          <button type="button" id="cancelRenameBtn" class="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">Cancelar</button>
+          <button type="button" id="saveRenameBtn" class="h-9 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Salvar nome</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Toast / Aviso simples -->
+  <div id="toastBox" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-semibold shadow-lg"></div>
+
+  <!-- Modal: Observação (Papel) -->
+  <div id="modalNote" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+        <h3 id="modalNoteTitle" class="text-xs sm:text-sm font-extrabold text-slate-900 truncate pr-2">Observação</h3>
+        <button type="button" id="closeNoteModalBtn" class="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-bold flex items-center justify-center cursor-pointer">×</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <textarea
+          id="modalNoteInput"
+          rows="4"
+          placeholder="Escreva uma observação sobre este local..."
+          class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none text-xs sm:text-sm"
+        ></textarea>
+        <div class="flex justify-end gap-2">
+          <button type="button" id="clearNoteBtn" class="h-9 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">Limpar</button>
+          <button type="button" id="saveNoteBtn" class="h-9 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Salvar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Configurar Limites de Alerta (Papel) -->
+  <div id="modalThresholds" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+        <h3 id="modalThresholdsTitle" class="text-xs sm:text-sm font-extrabold text-slate-900 truncate pr-2">Limites de alerta</h3>
+        <button type="button" id="closeThresholdsModalBtn" class="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-bold flex items-center justify-center cursor-pointer">×</button>
+      </div>
+      <div class="p-4 space-y-2.5">
+        <p class="text-[11px] text-slate-500">
+          Marque os itens usados neste local e defina o valor mínimo para ficar <strong>vermelho</strong>. Desmarque se o local <strong>não usa</strong> o item (N/U).
+        </p>
+        <div id="thresholdsFormList" class="space-y-2"></div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" id="saveThresholdsBtn" class="h-9 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Salvar limites</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirmar Zerar Papel -->
+  <div id="modalResetPaper" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl overflow-hidden p-4 space-y-3">
+      <h3 class="text-sm font-extrabold text-slate-900">Zerar todas as contagens?</h3>
+      <p class="text-xs text-slate-600">
+        Todos os valores de A4, A3, Ribbon, Etiqueta Couché, Etiqueta DAT e Rolo Plotter serão zerados. As observações e limites serão mantidos.
+      </p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" id="cancelResetPaperBtn" class="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">Cancelar</button>
+        <button type="button" id="confirmResetPaperBtn" class="h-9 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Escolher modelo de tinta -->
+  <div id="modalInkModel" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full sm:max-w-sm bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+        <h3 id="modalInkTitle" class="text-xs sm:text-sm font-extrabold text-slate-900 truncate pr-2">Escolher modelo</h3>
+        <button type="button" id="closeInkModalBtn" class="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-bold flex items-center justify-center cursor-pointer">×</button>
+      </div>
+      <div id="inkModelOptions" class="p-3 grid grid-cols-1 gap-2 max-h-[60vh] overflow-y-auto"></div>
+      <div class="p-3 border-t border-slate-100">
+        <button type="button" id="clearInkColorBtn" class="w-full h-10 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition cursor-pointer">
+          Limpar esta cor
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Visualizar foto da máquina -->
+  <div id="modalInkPhoto" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+        <h3 id="modalInkPhotoTitle" class="text-xs sm:text-sm font-extrabold text-slate-900 truncate pr-2">Foto do equipamento</h3>
+        <button type="button" id="closeInkPhotoModalBtn" class="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-bold flex items-center justify-center cursor-pointer">×</button>
+      </div>
+      <div class="p-3 bg-slate-900 flex items-center justify-center">
+        <img id="modalInkPhotoImg" src="" alt="Foto do equipamento" class="max-h-[65vh] w-auto rounded-lg object-contain" />
+      </div>
+      <div class="p-3 border-t border-slate-100 flex items-center justify-between gap-2 bg-white">
+        <span id="modalInkPhotoFileName" class="text-[11px] font-semibold text-slate-600 truncate"></span>
+        <button
+          type="button"
+          id="downloadInkPhotoModalBtn"
+          class="shrink-0 h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer"
+        >
+          ⬇️ Baixar foto
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Nomear arquivo da foto -->
+  <div id="modalInkPhotoName" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full sm:max-w-sm bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+        <h3 id="modalInkPhotoNameTitle" class="text-xs sm:text-sm font-extrabold text-slate-900 truncate pr-2">Nome da foto</h3>
+        <button type="button" id="cancelInkPhotoNameBtn" class="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-bold flex items-center justify-center cursor-pointer">×</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <p class="text-[11px] text-slate-500">
+          Escolha o nome do arquivo para quando você baixar a foto (o <strong>.jpg</strong> é adicionado automaticamente).
+        </p>
+        <input
+          type="text"
+          id="modalInkPhotoNameInput"
+          placeholder="Ex: PRI0015977-2026-12-21"
+          class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none text-xs sm:text-sm font-semibold"
+        />
+        <div class="flex justify-end gap-2">
+          <button type="button" id="cancelInkPhotoNameBtn2" class="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">Cancelar</button>
+          <button type="button" id="saveInkPhotoNameBtn" class="h-9 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Salvar foto</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==================== FIREBASE (TEMPO REAL) ====================
+    const firebaseConfig = {
+      apiKey: "AIzaSyApVX9rhIk55i7cenN3es4u24R2AvNG0to",
+      authDomain: "controle-imbetiba-sonda.firebaseapp.com",
+      projectId: "controle-imbetiba-sonda",
+      storageBucket: "controle-imbetiba-sonda.firebasestorage.app",
+      messagingSenderId: "991167031762",
+      appId: "1:991167031762:web:cbce2cdc7c1b5a612d400b",
+      measurementId: "G-HLZLMHJ3NK"
+    };
+
+    const fbApp = initializeApp(firebaseConfig);
+    const fbAuth = getAuth(fbApp);
+    const fbDb = getFirestore(fbApp);
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'imbetiba-sonda';
+    const PAPER_DOC_REF = doc(fbDb, 'artifacts', appId, 'public', 'data', 'suprimentos', 'paper_v2');
+    const INK_DOC_REF = doc(fbDb, 'artifacts', appId, 'public', 'data', 'suprimentos', 'ink_v2');
+    const STOCK_DOC_REF = doc(fbDb, 'artifacts', appId, 'public', 'data', 'suprimentos', 'stock_sonda_v1');
+    let fbUser = null;
+    let isRemotePaperUpdate = false;
+    let isRemoteInkUpdate = false;
+    let isRemoteStockUpdate = false;
+
+    function setSyncStatus(text, isOnline = true) {
+      const el = document.getElementById('syncStatusText');
+      if (!el) return;
+      el.textContent = text;
+      el.className = isOnline
+        ? 'text-[11px] sm:text-xs font-semibold text-emerald-600'
+        : 'text-[11px] sm:text-xs font-semibold text-amber-600';
+    }
+
+    // ==================== UTILITÁRIOS ====================
+    const STORAGE_KEY_PAPER = 'imbetiba_paper_v2';
+    const STORAGE_KEY_INK = 'imbetiba_ink_v2';
+    const STORAGE_KEY_STOCK = 'imbetiba_stock_sonda_v1';
+    const STORAGE_KEY_ACTIVITY = 'imbetiba_activity_history_v1';
+
+    const PAPER_ITEMS = [
+      { key: 'a4', label: 'A4', defaultMin: 3 },
+      { key: 'a3', label: 'A3', defaultMin: 1 },
+      { key: 'ribbon', label: 'Ribbon', defaultMin: 1 },
+      { key: 'couche', label: 'Etiq. Couché', defaultMin: 1 },
+      { key: 'dat', label: 'Etiq. DAT', defaultMin: 1 },
+      { key: 'plotter', label: 'Rolo Plotter', defaultMin: 1 }
+    ];
+
+    // Cada impressora mostra somente as tintas compatíveis com seu modelo.
+    const INK_MODELS_BY_PRINTER_MODEL = {
+      C5890: {
+        cy: ['T11A220-AL'],
+        yl: ['T11A420-AL'],
+        mg: ['T11A320-AL'],
+        bk: ['T11B120AL']
+      },
+      C878R: {
+        cy: ['T05B220'],
+        yl: ['T05B420'],
+        mg: ['T05B320'],
+        bk: ['T05B120']
+      },
+      T5170: {
+        cy: ['T40W220'],
+        yl: ['T40W420'],
+        mg: ['T40W320'],
+        bk: ['T40W120']
+      },
+      AMC400: {
+        cy: ['T08D2'],
+        yl: ['T08D4'],
+        mg: ['T08D3'],
+        bk: ['T08D1']
+      }
+    };
+
+    const INK_COLORS = [
+      { key: 'cy', label: 'Ciano (CY)', chipBg: 'bg-cyan-500 border-cyan-600 text-white', dot: 'bg-cyan-300' },
+      { key: 'yl', label: 'Amarelo (YL)', chipBg: 'bg-yellow-400 border-yellow-500 text-slate-950', dot: 'bg-yellow-200' },
+      { key: 'mg', label: 'Magenta (MG)', chipBg: 'bg-fuchsia-600 border-fuchsia-700 text-white', dot: 'bg-fuchsia-200' },
+      { key: 'bk', label: 'Preto (BK)', chipBg: 'bg-slate-950 border-black text-white', dot: 'bg-slate-300' }
+    ];
+
+    // Cadastro padrão atual: 82 locais distintos (duplicidade removida).
+    const DEFAULT_PAPER_LOCATIONS = [
+      'RJ / IMBETIBA / SALA DE CONTROLE',
+      'BC / IMBETIBA / TERREO / BLOCO 105',
+      'BC / IMBETIBA / TERREO / 207, NORMATEL, LADO PRAIA.',
+      'BC / IMBETIBA / TERREO / BLOCO 332, LADO PRAIA.',
+      'BC / IMBETIBA / TERREO / FERRADAES - CORREDOR',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 106 - CORREDOR - LADO ESQUERDO',
+      'BC / IMBETIBA / TERREO / PREDIO 106 - CORREDOR COI - LADO ESQUERDO',
+      'BC / IMBETIBA / TERREO / PREDIO 106 - CORREDOR - LADO DIREITO',
+      'BC / IMBETIBA / TERREO / PREDIO 105 - CORREDOR - LADO ESQUERDO',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 107',
+      'BC / IMBETIBA / TERREO / PREDIO 108 - DOCUMENTACAO TECNICA',
+      'BC / IMBETIBA / 02 ANDAR / PREDIO 107 - SALA ADMINISTRATIVA',
+      'BC / IMBETIBA / TERREO / PREDIO 213 - SALA ATREX',
+      'BC / IMBETIBA / 01 ANDAR / SALA COMUNICACAO',
+      'BC / IMBETIBA / PREDIO 102 - POSTO MEDICO - CONSULTORIO EMERGENCIA 02',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 125 - SALA SUBESTACAO - BRIGADA',
+      'BC / IMBETIBA / PREDIO 102, TERREO, SERVICOS DE SAUDE, CONSULTORIO 10',
+      'BC / IMBETIBA / TERREO / PREDIO 203 (LADO PRAIA)',
+      'BC / IMBETIBA / TERREO / PREDIO 102 - POSTO MEDICO - CONSULTORIO 9',
+      'BC / IMBETIBA / TERREO / PREDIO 101 - SALA DE CRACHA',
+      'BC / IMBETIBA / TERREO / PREDIO 102 - POSTO MEDICO - CONSULTORIO EMERGENCIA 01',
+      'BC / IMBETIBA / TERREO / PREDIO 102 - CONSULTORIO 06',
+      'BC / IMBETIBA / TERREO / PREDIO 102 - CONSULTORIO 12',
+      'BC / IMBETIBA / TERREO / PREDIO 202 C, SALA 15 GALPAO',
+      'BC / IMBETIBA / TERREO / PREDIO 207 GALPAO - SALA DA MENSAGERIA',
+      'BC / IMBETIBA / TERREO / PREDIO 102 - POSTO MEDICO - RECEPCAO',
+      'BC / IMBETIBA / TERREO / BLOCO 312 - BASE DE APOIO OFFSHORE',
+      'BC / IMBETIBA / TERREO / PREDIO 103 - ARQUIVO MEDICO SALA REUNIAO',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 106 - CORREDOR - LADO DIREITO',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 202 A',
+      'BC / IMBETIBA / 06 ANDAR / FERRADAES',
+      'BC / IMBETIBA / TERREO / PREDIO 202 - SALA 14 - GALPAO',
+      'BC / IMBETIBA / TERREO / PREDIO 102 - POSTO MEDICO - CONSULTORIO 5',
+      'BC / IMBETIBA / TERREO / PREDIO 102 - POSTO MEDICO CONSULTORIO 7',
+      'BC / IMBETIBA / TERREO / PREDIO 102 - POSTO MEDICO - CONSULTORIO 2',
+      'BC / IMBETIBA / TERREO / BL 124 - EXPLORACAO - SALA 11',
+      'BC / IMBETIBA / TERREO / PREDIO 102 - POST 2 - POSTO MEDICO CONSULTORIO 3',
+      'BC / IMBETIBA / TERREO / PREDIO 102 - POSTO MEDICO SALA DE ENFERMAGEM 01',
+      'BC / IMBETIBA / TERREO / PREDIO 213 - SALA ATEC',
+      'BC / IMBETIBA / TERREO / PREDIO 106 - COI - SALA DE CONTROLE REMOTO',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 318 - SALA 7 - COORDENACAO PETROBRAS',
+      'BC / IMBETIBA / TERREO / PREDIO 202 - SALA LOGTELL',
+      'BC / IMBETIBA / 01 ANDAR / BLOCO 101 - COWORKING',
+      'BC / IMBETIBA / TERREO / PREDIO 108 - SALA ENGENHARIA',
+      'BC / IMBETIBA / TERREO / BLOCO 124 - SL DE AVALIACAO',
+      'BC / IMBETIBA / TERREO / BLOCO 313',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 207 - LADO RUA',
+      'BC / IMBETIBA / TERREO / PREDIO CASELI - CORREDOR',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 102 - COMUNICACAO E MARCAS',
+      'BC / IMBETIBA / 01 ANDAR / BLOCO 101 - SALA DA SEGURANCA',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 103',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 124 - EFDEA',
+      'BC / IMBETIBA / TERREO / GALPAO 203 OFICINA DE MANUTENCAO',
+      'BC / IMBETIBA / TERREO / BLOCO 107 - CORREDOR',
+      'BC / IMBETIBA / 06 ANDAR / PREDIO 219 EDIFICIO CASELI 6? SALA GERENCIA UNBC',
+      'BC / IMBETIBA / TERREO / BLOCO 102 - POSTO MEDICO - CONSULTORIO 8',
+      'BC / IMBETIBA / TERREO / PREDIO 102 CONSULTORIO 11',
+      'BC / IMBETIBA / 02 ANDAR / PREDIO 108 - CORREDOR',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 125 - SALA NORMATEL/ OPERACOES',
+      'BC / IMBETIBA / PREDIO 305',
+      'BC / IMBETIBA / TERREO / BLOCO 327 - SALA 1',
+      'BC / IMBETIBA / TERREO / PREDIO 213 - SALA ATREX EXTERNA',
+      'BC / IMBETIBA / TERREO / BLOCO 111 - CPD - SALA COFRE',
+      'BC / IMBETIBA / 02 ANDAR / PREDIO 124 - CGOR',
+      'BC / IMBETIBA / TERREO / BLOCO 313 - VIDEO WALL',
+      'BC / IMBETIBA / TERREO / BLOCO 207 - GALPAO ALMOXARIFADO',
+      'BC / IMBETIBA / 01 ANDAR / BLOCO 107 SALA DO SUPREME OS',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 102 - SALA SERVICO DE SAUDE',
+      'BC / IMBETIBA / TERREO / PREDIO 118 - E.T.E',
+      'BC / IMBETIBA / TERREO / BLOCO 202C - FERRAMENTARIA DO SPIE (AO LADO DO BANHEIR',
+      'BC / IMBETIBA / 01 ANDAR / BLOCO 202 B - SALA 3',
+      'BC / IMBETIBA / TERREO / PREDIO 124 - EXPLORACAO',
+      'BC / IMBETIBA / TERREO / GALPAO 203 OFICINA DE MANUTENCAO SALA DE DESENHO',
+      'BC / IMBETIBA / TERREO / PREDIO 203 - GALPAO OFICINA/ SALA PLANEJAMENTO',
+      'BC / IMBETIBA / TERREO / PREDIO 213 - SALA 13',
+      'BC / IMBETIBA / TERREO / PREDIO 213 - ATREX 1 - AREA DE RECEBIMENTO',
+      'BC / IMBETIBA / TERREO / PREDIO 202 B - SALA INFOTEC',
+      'BC / IMBETIBA / 01 ANDAR / BL 203 - LADO PRAIA.',
+      'BC / IMBETIBA / TERREO / BLOCO 203 - SALA DA MECANICA / LADO RUA',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 101 - JURIDICO',
+      'BC / IMBETIBA / 01 ANDAR / PREDIO 207 - CORREDOR',
+      'BC / IMBETIBA / TERREO / BLOCO 330 - SALA DE ANCORAGEM - PIER'
+    ].map((name, idx) => createPaperLocation(`loc_${idx + 1}`, name));
+
+    const RAW_INK_LIST = [
+      ['PRI0016216', 'BC / IMBETIBA / TERREO / BLOCO 105', 'T5170'],
+      ['PRI0015977', 'BC / IMBETIBA / TERREO / 207, NORMATEL, LADO PRAIA.', 'AMC400'],
+      ['PRI0013977', 'BC / IMBETIBA / TERREO / BLOCO 332, LADO PRAIA.', 'C5890'],
+      ['PRI0014368', 'BC / IMBETIBA / TERREO / FERRADAES - CORREDOR', 'C878R'],
+      ['PRI0014369', 'BC / IMBETIBA / 01 ANDAR / PREDIO 106 - CORREDOR - LADO ESQUERDO', 'C878R'],
+      ['PRI0014371', 'BC / IMBETIBA / TERREO / PREDIO 106 - CORREDOR COI - LADO ESQUERDO', 'C878R'],
+      ['PRI0014372', 'BC / IMBETIBA / TERREO / PREDIO 106 - CORREDOR - LADO DIREITO', 'C878R'],
+      ['PRI0014375', 'BC / IMBETIBA / TERREO / PREDIO 105 - CORREDOR - LADO ESQUERDO', 'C878R'],
+      ['PRI0014378', 'BC / IMBETIBA / 01 ANDAR / PREDIO 107', 'C878R'],
+      ['PRI0014379', 'BC / IMBETIBA / TERREO / PREDIO 108 - DOCUMENTACAO TECNICA', 'C878R'],
+      ['PRI0014381', 'BC / IMBETIBA / 02 ANDAR / PREDIO 107 - SALA ADMINISTRATIVA', 'C878R'],
+      ['PRI0014382', 'BC / IMBETIBA / TERREO / PREDIO 213 - SALA ATREX', 'C5890'],
+      ['PRI0014383', 'BC / IMBETIBA / 01 ANDAR / SALA COMUNICACAO', 'C5890'],
+      ['PRI0014384', 'BC / IMBETIBA / PREDIO 102 - POSTO MEDICO - CONSULTORIO EMERGENCIA 02', 'C5890'],
+      ['PRI0014385', 'BC / IMBETIBA / 01 ANDAR / PREDIO 125 - SALA SUBESTACAO - BRIGADA', 'C5890'],
+      ['PRI0014386', 'BC / IMBETIBA / PREDIO 102, TERREO, SERVICOS DE SAUDE, CONSULTORIO 10', 'C5890'],
+      ['PRI0014387', 'BC / IMBETIBA / TERREO / PREDIO 203 (LADO PRAIA)', 'C5890'],
+      ['PRI0014388', 'BC / IMBETIBA / TERREO / PREDIO 102 - POSTO MEDICO - CONSULTORIO 9', 'C5890'],
+      ['PRI0014389', 'BC / IMBETIBA / TERREO / PREDIO 101 - SALA DE CRACHA', 'C5890'],
+      ['PRI0014390', 'BC / IMBETIBA / TERREO / PREDIO 102 - POSTO MEDICO - CONSULTORIO EMERGENCIA 01', 'C5890'],
+      ['PRI0014391', 'BC / IMBETIBA / TERREO / PREDIO 102 - CONSULTORIO 06', 'C5890'],
+      ['PRI0014392', 'BC / IMBETIBA / TERREO / PREDIO 102 - CONSULTORIO 12', 'C5890'],
+      ['PRI0014393', 'BC / IMBETIBA / TERREO / PREDIO 202 C, SALA 15 GALPAO', 'C5890'],
+      ['PRI0014394', 'BC / IMBETIBA / TERREO / PREDIO 207 GALPAO - SALA DA MENSAGERIA', 'C5890'],
+      ['PRI0014395', 'BC / IMBETIBA / TERREO / PREDIO 102 - POSTO MEDICO - RECEPCAO', 'C5890'],
+      ['PRI0014396', 'BC / IMBETIBA / TERREO / BLOCO 312 - BASE DE APOIO OFFSHORE', 'C5890'],
+      ['PRI0014398', 'BC / IMBETIBA / TERREO / PREDIO 103 - ARQUIVO MEDICO - SALA REUNIAO', 'C5890'],
+      ['PRI0014399', 'BC / IMBETIBA / 01 ANDAR / PREDIO 106 - CORREDOR - LADO DIREITO', 'C5890'],
+      ['PRI0014401', 'BC / IMBETIBA / 01 ANDAR / PREDIO 202 A', 'C5890'],
+      ['PRI0014404', 'BC / IMBETIBA / 06 ANDAR / FERRADAES', 'C5890'],
+      ['PRI0014405', 'BC / IMBETIBA / TERREO / PREDIO 202 - SALA 14 - GALPAO', 'C5890'],
+      ['PRI0014406', 'BC / IMBETIBA / TERREO / PREDIO 102 - POSTO MEDICO - CONSULTORIO 5', 'C5890'],
+      ['PRI0014407', 'BC / IMBETIBA / TERREO / PREDIO 102 - POSTO MEDICO - CONSULTORIO 7', 'C5890'],
+      ['PRI0014408', 'BC / IMBETIBA / TERREO / PREDIO 102 - POSTO MEDICO - CONSULTORIO 2', 'C5890'],
+      ['PRI0014409', 'BC / IMBETIBA / TERREO / BL 124 - EXPLORACAO - SALA 11', 'C5890'],
+      ['PRI0014410', 'BC / IMBETIBA / TERREO / PREDIO 102 - POSTO MEDICO - CONSULTORIO 3', 'C5890'],
+      ['PRI0014411', 'BC / IMBETIBA / TERREO / PREDIO 102 - POSTO MEDICO - SALA DE ENFERMAGEM 01', 'C5890'],
+      ['PRI0014412', 'BC / IMBETIBA / TERREO / PREDIO 213 - SALA ATEC', 'C5890'],
+      ['PRI0014413', 'BC / IMBETIBA / TERREO / PREDIO 106 - COI - SALA DE CONTROLE REMOTO', 'C5890'],
+      ['PRI0014414', 'BC / IMBETIBA / 01 ANDAR / PREDIO 318 - SALA 7 - COORDENACAO PETROBRAS', 'C5890'],
+      ['PRI0014415', 'BC / IMBETIBA / TERREO / PREDIO 202 - SALA LOGTELL', 'C5890'],
+      ['PRI0014416', 'BC / IMBETIBA / 01 ANDAR / BLOCO 101 - COWORKING', 'C5890'],
+      ['PRI0014428', 'BC / IMBETIBA / TERREO / PREDIO 108 - SALA ENGENHARIA', 'T5170'],
+      ['PRI0014440', 'BC / IMBETIBA / TERREO / BLOCO 124 - SL DE AVALIACAO', 'C878R'],
+      ['PRI0014441', 'BC / IMBETIBA / TERREO / BLOCO 313', 'C878R'],
+      ['PRI0014443', 'BC / IMBETIBA / 01 ANDAR / PREDIO 207 - LADO RUA', 'C878R'],
+      ['PRI0014447', 'BC / IMBETIBA / TERREO / PREDIO CASELI - CORREDOR', 'C878R'],
+      ['PRI0014449', 'BC / IMBETIBA / 01 ANDAR / PREDIO 102 - COMUNICACAO E MARCAS', 'C878R'],
+      ['PRI0014450', 'BC / IMBETIBA / 01 ANDAR / BLOCO 101 - SALA DA SEGURANCA', 'C878R'],
+      ['PRI0014452', 'BC / IMBETIBA / 01 ANDAR / PREDIO 103', 'C878R'],
+      ['PRI0014453', 'BC / IMBETIBA / 01 ANDAR / PREDIO 124 - EFDEA', 'C878R'],
+      ['PRI0014454', 'BC / IMBETIBA / TERREO / GALPAO 203 OFICINA DE MANUTENCAO', 'C878R'],
+      ['PRI0014456', 'BC / IMBETIBA / TERREO / BLOCO 107 - CORREDOR', 'C5890'],
+      ['PRI0014457', 'BC / IMBETIBA / 06 ANDAR / PREDIO 219 EDIFICIO CASELI 6? SALA GERENCIA UNBC', 'C5890'],
+      ['PRI0014458', 'BC / IMBETIBA / TERREO / BLOCO 102 - POSTO MEDICO - CONSULTORIO 8', 'C5890'],
+      ['PRI0014462', 'BC / IMBETIBA / TERREO / PREDIO 102 CONSULTORIO 11', 'C5890'],
+      ['PRI0014463', 'BC / IMBETIBA / 02 ANDAR / PREDIO 108 - CORREDOR', 'C5890'],
+      ['PRI0014465', 'BC / IMBETIBA / 01 ANDAR / PREDIO 125 - SALA NORMATEL / OPERACOES', 'C5890'],
+      ['PRI0014468', 'BC / IMBETIBA / PREDIO 305', 'C5890'],
+      ['PRI0014473', 'BC / IMBETIBA / TERREO / BLOCO 327 - SALA 1', 'C5890'],
+      ['PRI0014475', 'BC / IMBETIBA / TERREO / PREDIO 213 - SALA ATREX EXTERNA', 'C5890'],
+      ['PRI0014476', 'BC / IMBETIBA / TERREO / BLOCO 111 - CPD - SALA COFRE', 'C5890'],
+      ['PRI0014477', 'BC / IMBETIBA / 02 ANDAR / PREDIO 124 - CGOR', 'C5890'],
+      ['PRI0014479', 'BC / IMBETIBA / TERREO / BLOCO 313 - VIDEO WALL', 'C5890'],
+      ['PRI0014481', 'BC / IMBETIBA / TERREO / BLOCO 207 - GALPAO ALMOXARIFADO', 'C5890'],
+      ['PRI0014482', 'BC / IMBETIBA / 01 ANDAR / BLOCO 107 SALA DO SUPREME OS', 'C5890'],
+      ['PRI0014484', 'BC / IMBETIBA / 01 ANDAR / PREDIO 102 - SALA SERVICO DE SAUDE', 'C5890'],
+      ['PRI0014485', 'BC / IMBETIBA / TERREO / PREDIO 118 - E.T.E', 'C5890'],
+      ['PRI0014486', 'BC / IMBETIBA / TERREO / BLOCO 202C - FERRAMENTARIA DO SPIE (AO LADO DO BANHEIR', 'C5890'],
+      ['PRI0014487', 'BC / IMBETIBA / 01 ANDAR / BLOCO 202 B - SALA 3', 'C5890'],
+      ['PRI0014500', 'BC / IMBETIBA / TERREO / PREDIO 124 - EXPLORACAO', 'T5170'],
+      ['PRI0014502', 'BC / IMBETIBA / TERREO / GALPAO 203 OFICINA DE MANUTENCAO SALA DE DESENHO', 'T5170'],
+      ['PRI0014512', 'BC / IMBETIBA / TERREO / PREDIO 203 - GALPAO OFICINA / SALA PLANEJAMENTO', 'C5890'],
+      ['PRI0014513', 'BC / IMBETIBA / TERREO / PREDIO 213 - SALA 13', 'C5890'],
+      ['PRI0014514', 'BC / IMBETIBA / TERREO / PREDIO 213 - ATREX 1 - AREA DE RECEBIMENTO', 'C5890'],
+      ['PRI0014515', 'BC / IMBETIBA / TERREO / PREDIO 202 B - SALA INFOTEC', 'C5890'],
+      ['PRI0014516', 'BC / IMBETIBA / 01 ANDAR / BL 203 - LADO PRAIA.', 'C5890'],
+      ['PRI0014517', 'BC / IMBETIBA / TERREO / BLOCO 203 - SALA DA MECANICA / LADO RUA', 'C5890'],
+      ['PRI0014518', 'BC / IMBETIBA / 01 ANDAR / PREDIO 101 - JURIDICO', 'C5890'],
+      ['PRI0014644', 'BC / IMBETIBA / 01 ANDAR / PREDIO 207 - CORREDOR', 'C5890'],
+      ['PRI0014747', 'BC / IMBETIBA / TERREO / BLOCO 330 - SALA DE ANCORAGEM - PIER', 'C5890']
+    ];
+
+    function createPaperLocation(id, name) {
+      return {
+        id,
+        name,
+        counts: { a4: 0, a3: 0, ribbon: 0, couche: 0, dat: 0, plotter: 0 },
+        thresholds: {
+          a4: { enabled: true, min: 3 },
+          a3: { enabled: false, min: 1 },
+          ribbon: { enabled: false, min: 1 },
+          couche: { enabled: false, min: 1 },
+          dat: { enabled: false, min: 1 },
+          plotter: { enabled: false, min: 1 }
+        },
+        note: '',
+        notebookAt: null,
+        updatedAt: null
+      };
+    }
+
+    function createInkPrinter(id, local, model) {
+      return {
+        id,
+        name: `${id} | ${local} | ${model} |`,
+        model,
+        cy: '',
+        yl: '',
+        mg: '',
+        bk: '',
+        coletor: false,
+        pageCounter: '',
+        photo: '',
+        photoName: '',
+        photoAt: null,
+        updatedAt: null
+      };
+    }
+
+    // Cadastro padrão atual: 81 PRIs.
+    const DEFAULT_INK_PRINTERS = RAW_INK_LIST.map(([id, local, model]) => createInkPrinter(id, local, model));
+
+    function normalizeText(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function getPrinterModel(printer) {
+      if (printer?.model && INK_MODELS_BY_PRINTER_MODEL[printer.model]) return printer.model;
+      const parts = String(printer?.name || '').split('|').map((part) => part.trim()).filter(Boolean);
+      const possibleModel = parts[2] || '';
+      return INK_MODELS_BY_PRINTER_MODEL[possibleModel] ? possibleModel : '';
+    }
+
+    function getAllowedInkModels(printer, colorKey) {
+      const model = getPrinterModel(printer);
+      return INK_MODELS_BY_PRINTER_MODEL[model]?.[colorKey] || [];
+    }
+
+    function isAllowedInkCode(printer, colorKey, code) {
+      return !code || getAllowedInkModels(printer, colorKey).includes(code);
+    }
+
+    function sanitizeInkAssignments() {
+      let changed = false;
+      inkPrinters.forEach((printer) => {
+        const model = getPrinterModel(printer);
+        if (model && printer.model !== model) {
+          printer.model = model;
+          changed = true;
+        }
+        ['cy', 'yl', 'mg', 'bk'].forEach((colorKey) => {
+          if (printer[colorKey] && !isAllowedInkCode(printer, colorKey, printer[colorKey])) {
+            printer[colorKey] = '';
+            changed = true;
+          }
+        });
+      });
+      return changed;
+    }
+
+    // Evita que nomes cadastrados pelo usuário sejam interpretados como HTML.
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function isEditedToday(isoString) {
+      if (!isoString) return false;
+      const d = new Date(isoString);
+      if (Number.isNaN(d.getTime())) return false;
+      const now = new Date();
+      return (
+        d.getFullYear() === now.getFullYear() &&
+        d.getMonth() === now.getMonth() &&
+        d.getDate() === now.getDate()
+      );
+    }
+
+    function formatDateTime(isoString) {
+      if (!isoString) return 'Nunca editado';
+      const d = new Date(isoString);
+      if (Number.isNaN(d.getTime())) return 'Nunca editado';
+      return d.toLocaleString('pt-BR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function isNotebookActive(notebookAt) {
+      if (!notebookAt) return false;
+      const ts = new Date(notebookAt).getTime();
+      if (Number.isNaN(ts)) return false;
+      return Date.now() - ts < 24 * 60 * 60 * 1000;
+    }
+
+    const PHOTO_TTL_MS = 48 * 60 * 60 * 1000;
+
+    function pruneExpiredPhotos() {
+      let changed = false;
+      const now = Date.now();
+      inkPrinters.forEach((p) => {
+        if (!p.photo) return;
+        const ts = p.photoAt ? new Date(p.photoAt).getTime() : NaN;
+        if (!Number.isNaN(ts) && now - ts >= PHOTO_TTL_MS) {
+          p.photo = '';
+          p.photoName = '';
+          p.photoAt = null;
+          changed = true;
+        }
+      });
+      if (changed) saveInkState();
+    }
+
+    function formatPhotoTimeLeft(photoAt) {
+      if (!photoAt) return 'Expira em 48h';
+      const ts = new Date(photoAt).getTime();
+      if (Number.isNaN(ts)) return 'Expira em 48h';
+      const leftMs = PHOTO_TTL_MS - (Date.now() - ts);
+      if (leftMs <= 0) return 'Expirada';
+      const hours = Math.ceil(leftMs / (60 * 60 * 1000));
+      return `Expira em ${hours}h`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toastBox');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function compressImageFile(file, maxWidth = 1280, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Falha ao ler a imagem.'));
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Falha ao carregar a imagem.'));
+          img.onload = () => {
+            try {
+              const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+              const width = Math.max(1, Math.round(img.width * scale));
+              const height = Math.max(1, Math.round(img.height * scale));
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, width, height);
+              resolve(canvas.toDataURL('image/jpeg', quality));
+            } catch (err) {
+              reject(err);
+            }
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function loadStockState() {
+      const empty = Object.fromEntries(PAPER_ITEMS.map((item) => [item.key, 0]));
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_STOCK);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          return { ...empty, ...(parsed || {}) };
+        }
+      } catch (_) {}
+      return empty;
+    }
+
+    function loadActivityHistory() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_ACTIVITY);
+        const parsed = saved ? JSON.parse(saved) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function recordActivity(type, details = {}) {
+      activityHistory.unshift({
+        id: `act_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        type,
+        at: new Date().toISOString(),
+        ...details
+      });
+      activityHistory = activityHistory.slice(0, 500);
+      try { localStorage.setItem(STORAGE_KEY_ACTIVITY, JSON.stringify(activityHistory)); } catch (_) {}
+    }
+
+    function saveStockState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_STOCK, JSON.stringify(stockSonda));
+      } catch (_) {}
+      if (fbUser && !isRemoteStockUpdate) {
+        setDoc(STOCK_DOC_REF, {
+          items: stockSonda,
+          updatedAt: new Date().toISOString()
+        }).catch(() => {
+          setSyncStatus('🟡 Offline • Salvo no aparelho', false);
+        });
+      }
+    }
+
+    function loadState() {
+      let paper = DEFAULT_PAPER_LOCATIONS.map((l) => JSON.parse(JSON.stringify(l)));
+      let ink = DEFAULT_INK_PRINTERS.map((p) => ({ ...p }));
+      try {
+        const savedPaper = localStorage.getItem(STORAGE_KEY_PAPER);
+        if (savedPaper) {
+          const parsed = JSON.parse(savedPaper);
+          if (Array.isArray(parsed) && parsed.length > 0) paper = parsed;
+        }
+      } catch (_) {}
+      try {
+        const savedInk = localStorage.getItem(STORAGE_KEY_INK);
+        if (savedInk) {
+          const parsed = JSON.parse(savedInk);
+          if (Array.isArray(parsed) && parsed.length > 0) ink = parsed;
+        }
+      } catch (_) {}
+      return { paper, ink };
+    }
+
+    function savePaperState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_PAPER, JSON.stringify(paperLocations));
+      } catch (_) {}
+      if (fbUser && !isRemotePaperUpdate) {
+        setDoc(PAPER_DOC_REF, {
+          items: paperLocations,
+          updatedAt: new Date().toISOString()
+        }).catch(() => {
+          setSyncStatus('🟡 Offline • Salvo no aparelho', false);
+        });
+      }
+    }
+
+    function saveInkState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_INK, JSON.stringify(inkPrinters));
+      } catch (_) {
+        showToast('Armazenamento cheio. Remova algumas fotos.');
+      }
+      if (fbUser && !isRemoteInkUpdate) {
+        // Evita estourar o limite de 1MB por documento no Firestore removendo fotos muito grandes do sync
+        const syncItems = inkPrinters.map((p) => {
+          if (p.photo && p.photo.length > 9000) {
+            return { ...p, photo: '' };
+          }
+          return p;
+        });
+        setDoc(INK_DOC_REF, {
+          items: syncItems,
+          updatedAt: new Date().toISOString()
+        }).catch(() => {
+          setSyncStatus('🟡 Offline • Salvo no aparelho', false);
+        });
+      }
+    }
+
+    async function initRealtimeSync() {
+      try {
+        const cred = await signInAnonymously(fbAuth);
+        fbUser = cred.user;
+        setSyncStatus('🟢 Online • Tempo real ativo', true);
+
+        onSnapshot(
+          PAPER_DOC_REF,
+          (snap) => {
+            if (!snap.exists()) {
+              savePaperState();
+              return;
+            }
+            const data = snap.data();
+            if (Array.isArray(data?.items) && data.items.length > 0) {
+              isRemotePaperUpdate = true;
+              paperLocations = data.items;
+              try {
+                localStorage.setItem(STORAGE_KEY_PAPER, JSON.stringify(paperLocations));
+              } catch (_) {}
+              renderPaperLocations();
+              isRemotePaperUpdate = false;
+            }
+          },
+          () => {
+            setSyncStatus('🟡 Sem permissão/offline • Modo local', false);
+          }
+        );
+
+        onSnapshot(
+          INK_DOC_REF,
+          (snap) => {
+            if (!snap.exists()) {
+              saveInkState();
+              return;
+            }
+            const data = snap.data();
+            if (Array.isArray(data?.items) && data.items.length > 0) {
+              isRemoteInkUpdate = true;
+              // Preserva fotos salvas localmente neste aparelho ao receber atualização de outros
+              const localPhotos = new Map(
+                inkPrinters.filter((p) => p.photo).map((p) => [p.id, { photo: p.photo, photoName: p.photoName, photoAt: p.photoAt }])
+              );
+              inkPrinters = data.items.map((remote) => {
+                const localPhoto = localPhotos.get(remote.id);
+                if (!remote.photo && localPhoto) {
+                  return { ...remote, ...localPhoto };
+                }
+                return remote;
+              });
+              try {
+                localStorage.setItem(STORAGE_KEY_INK, JSON.stringify(inkPrinters));
+              } catch (_) {}
+              renderInkPrinters();
+              isRemoteInkUpdate = false;
+            }
+          },
+          () => {
+            setSyncStatus('🟡 Sem permissão/offline • Modo local', false);
+          }
+        );
+
+        onSnapshot(
+          STOCK_DOC_REF,
+          (snap) => {
+            if (!snap.exists()) {
+              saveStockState();
+              return;
+            }
+            const data = snap.data();
+            if (data?.items && typeof data.items === 'object') {
+              isRemoteStockUpdate = true;
+              stockSonda = { ...stockSonda, ...data.items };
+              try {
+                localStorage.setItem(STORAGE_KEY_STOCK, JSON.stringify(stockSonda));
+              } catch (_) {}
+              renderStockSonda();
+              isRemoteStockUpdate = false;
+            }
+          },
+          () => {}
+        );
+      } catch (_) {
+        setSyncStatus('🟡 Offline • Salvo no aparelho', false);
+      }
+    }
+
+    const initialState = loadState();
+    let paperLocations = initialState.paper;
+    let inkPrinters = initialState.ink;
+    let stockSonda = loadStockState();
+    let activityHistory = loadActivityHistory();
+    if (sanitizeInkAssignments()) {
+      try { localStorage.setItem(STORAGE_KEY_INK, JSON.stringify(inkPrinters)); } catch (_) {}
+    }
+
+    let paperFilter = 'all';
+    let paperSearchQuery = '';
+    let activeNoteLocId = null;
+    let activeThresholdLocId = null;
+
+    let inkFilter = 'all';
+    let inkSearchQuery = '';
+    let activeInkId = null;
+    let activeInkColor = null;
+    const pendingInkChanges = {};
+
+    function getInkValue(printer, colorKey) {
+      return pendingInkChanges[printer.id]?.[colorKey] ?? printer[colorKey] ?? '';
+    }
+
+    function hasPendingInkChanges(printer) {
+      return Boolean(pendingInkChanges[printer.id] && Object.keys(pendingInkChanges[printer.id]).length);
+    }
+
+    function confirmInkChanges(printer) {
+      const changes = pendingInkChanges[printer.id];
+      if (!changes) return;
+      Object.assign(printer, changes);
+      printer.updatedAt = new Date().toISOString();
+      recordActivity('troca_tinta', {
+        pri: printer.id,
+        modelo: getPrinterModel(printer),
+        tintas: Object.entries(changes).map(([color, codigo]) => `${color.toUpperCase()}: ${codigo}`).join(' | ')
+      });
+      delete pendingInkChanges[printer.id];
+      saveInkState();
+      renderInkPrinters();
+      showToast(`${printer.id}: tintas confirmadas.`);
+    }
+
+    // ==================== ABAS ====================
+    const tabPaperBtn = document.getElementById('tabPaperBtn');
+    const tabInkBtn = document.getElementById('tabInkBtn');
+    const tabStockBtn = document.getElementById('tabStockBtn');
+    const paperSection = document.getElementById('paperSection');
+    const inkSection = document.getElementById('inkSection');
+    const stockSection = document.getElementById('stockSection');
+
+    function switchTab(tab) {
+      const isPaper = tab === 'paper';
+      const isInk = tab === 'ink';
+      paperSection.classList.toggle('hidden', !isPaper);
+      inkSection.classList.toggle('hidden', !isInk);
+      stockSection.classList.toggle('hidden', tab !== 'stock');
+
+      const base = 'h-9 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer';
+      tabPaperBtn.className = `${base} ${isPaper ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`;
+      tabInkBtn.className = `${base} ${isInk ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`;
+      tabStockBtn.className = `${base} ${tab === 'stock' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`;
+    }
+
+    tabPaperBtn.addEventListener('click', () => switchTab('paper'));
+    tabInkBtn.addEventListener('click', () => switchTab('ink'));
+    tabStockBtn.addEventListener('click', () => switchTab('stock'));
+
+    // ==================== EDIÇÃO DE NOMES ====================
+    const modalRename = document.getElementById('modalRename');
+    const modalRenameTitle = document.getElementById('modalRenameTitle');
+    const modalRenameInput = document.getElementById('modalRenameInput');
+    let activeRenameType = null;
+    let activeRenameItem = null;
+
+    function openRenameModal(type, item) {
+      activeRenameType = type;
+      activeRenameItem = item;
+      modalRenameTitle.textContent = type === 'paper' ? 'Editar nome do local' : 'Editar nome da PRI';
+      modalRenameInput.value = item.name || '';
+      modalRename.classList.remove('hidden');
+      setTimeout(() => {
+        modalRenameInput.focus();
+        modalRenameInput.select();
+      }, 50);
+    }
+
+    function closeRenameModal() {
+      modalRename.classList.add('hidden');
+      activeRenameType = null;
+      activeRenameItem = null;
+    }
+
+    document.getElementById('closeRenameModalBtn').addEventListener('click', closeRenameModal);
+    document.getElementById('cancelRenameBtn').addEventListener('click', closeRenameModal);
+    document.getElementById('saveRenameBtn').addEventListener('click', () => {
+      const value = modalRenameInput.value.trim();
+      if (!activeRenameItem || !value) return;
+      activeRenameItem.name = value;
+      activeRenameItem.updatedAt = new Date().toISOString();
+      if (activeRenameType === 'paper') {
+        savePaperState();
+        renderPaperLocations();
+      } else {
+        const parts = value.split('|').map((part) => part.trim()).filter(Boolean);
+        if (parts[2] && INK_MODELS_BY_PRINTER_MODEL[parts[2]]) activeRenameItem.model = parts[2];
+        const changedAssignments = sanitizeInkAssignments();
+        saveInkState();
+        renderInkPrinters();
+      }
+      closeRenameModal();
+      showToast('Nome atualizado!');
+    });
+    modalRenameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('saveRenameBtn').click();
+      }
+    });
+    modalRename.addEventListener('click', (e) => {
+      if (e.target === modalRename) closeRenameModal();
+    });
+
+    // ==================== LÓGICA: PAPEL ====================
+    const paperListEl = document.getElementById('paperList');
+    const paperCountBadgeEl = document.getElementById('paperCountBadge');
+    const paperFilterBarEl = document.getElementById('paperFilterBar');
+    const paperSearchInputEl = document.getElementById('paperSearchInput');
+    const clearPaperSearchBtnEl = document.getElementById('clearPaperSearchBtn');
+
+    function locationHasAlert(loc) {
+      return PAPER_ITEMS.some((item) => {
+        const cfg = loc.thresholds?.[item.key];
+        if (!cfg || !cfg.enabled) return false;
+        const val = Number(loc.counts?.[item.key] ?? 0);
+        return val <= Number(cfg.min ?? item.defaultMin);
+      });
+    }
+
+    function matchesPaperFilter(loc, key) {
+      switch (key) {
+        case 'alert': return locationHasAlert(loc);
+        case 'today': return isEditedToday(loc.updatedAt);
+        case 'notebook': return isNotebookActive(loc.notebookAt);
+        case 'withNote': return Boolean(loc.note && loc.note.trim());
+        case 'all':
+        default: return true;
+      }
+    }
+
+    function updatePaperFilterChips() {
+      const counts = {
+        all: paperLocations.length,
+        alert: paperLocations.filter((l) => matchesPaperFilter(l, 'alert')).length,
+        today: paperLocations.filter((l) => matchesPaperFilter(l, 'today')).length,
+        notebook: paperLocations.filter((l) => matchesPaperFilter(l, 'notebook')).length,
+        withNote: paperLocations.filter((l) => matchesPaperFilter(l, 'withNote')).length
+      };
+      paperFilterBarEl.querySelectorAll('.paper-filter-chip').forEach((chip) => {
+        const key = chip.dataset.paperFilter;
+        const isActive = key === paperFilter;
+        const badge = chip.querySelector('.badge');
+        if (badge) {
+          badge.textContent = counts[key] ?? 0;
+          badge.className = `badge px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+            isActive ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-600'
+          }`;
+        }
+        chip.className = isActive
+          ? 'paper-filter-chip h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer bg-indigo-600 border-indigo-600 text-white shadow-xs'
+          : 'paper-filter-chip h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer bg-white border-slate-200 text-slate-700 hover:bg-slate-50';
+      });
+    }
+
+    function renderPaperLocations() {
+      updatePaperFilterChips();
+      const terms = normalizeText(paperSearchQuery).trim().split(/\s+/).filter(Boolean);
+      const filtered = paperLocations.filter((loc) => {
+        if (!matchesPaperFilter(loc, paperFilter)) return false;
+        if (terms.length === 0) return true;
+        const hay = normalizeText(`${loc.name} ${loc.note || ''}`);
+        return terms.every((t) => hay.includes(t));
+      });
+
+      clearPaperSearchBtnEl.classList.toggle('hidden', paperSearchQuery.length === 0);
+      paperCountBadgeEl.textContent = `${filtered.length} de ${paperLocations.length}`;
+      paperListEl.innerHTML = '';
+
+      if (filtered.length === 0) {
+        paperListEl.innerHTML = '<div class="col-span-full bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-xs sm:text-sm text-slate-500">Nenhum local encontrado neste filtro.</div>';
+        return;
+      }
+
+      filtered.forEach((loc) => {
+        const hasAlert = locationHasAlert(loc);
+        const nbActive = isNotebookActive(loc.notebookAt);
+        const card = document.createElement('div');
+        card.className = `bg-white rounded-2xl border p-3.5 shadow-xs space-y-3 transition ${
+          hasAlert ? 'border-rose-300 ring-1 ring-rose-100' : 'border-slate-200'
+        }`;
+
+        // Cabeçalho do card
+        const header = document.createElement('div');
+        header.className = 'space-y-1';
+        header.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug break-words">${escapeHtml(loc.name)}</h3>
+            ${hasAlert ? '<span class="shrink-0 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">Alerta</span>' : ''}
+          </div>
+          <p class="text-[11px] text-slate-500">Atualizado: ${formatDateTime(loc.updatedAt)}</p>
+        `;
+        const editNameBtn = document.createElement('button');
+        editNameBtn.type = 'button';
+        editNameBtn.className = 'edit-name-button';
+        editNameBtn.title = 'Editar nome do local';
+        editNameBtn.setAttribute('aria-label', 'Editar nome do local');
+        editNameBtn.innerHTML = '✎';
+        editNameBtn.addEventListener('click', () => openRenameModal('paper', loc));
+        header.querySelector('.flex.items-start')?.appendChild(editNameBtn);
+        card.appendChild(header);
+
+        // Grade de itens
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-2 sm:grid-cols-3 gap-2';
+        PAPER_ITEMS.forEach((item) => {
+          const cfg = loc.thresholds?.[item.key] || { enabled: false, min: item.defaultMin };
+          const val = Number(loc.counts?.[item.key] ?? 0);
+          const isLow = cfg.enabled && val <= Number(cfg.min);
+
+          const cell = document.createElement('div');
+          cell.className = `rounded-xl border p-2 flex flex-col justify-between gap-1.5 ${
+            !cfg.enabled
+              ? 'bg-slate-50 border-slate-200 opacity-75'
+              : isLow
+              ? 'bg-rose-50 border-rose-300'
+              : 'bg-slate-50 border-slate-200'
+          }`;
+
+          const top = document.createElement('div');
+          top.className = 'flex items-center justify-between gap-1';
+          top.innerHTML = `
+            <span class="text-[10px] font-bold ${isLow ? 'text-rose-800' : 'text-slate-700'} truncate">${item.label}</span>
+            <span class="text-[9px] font-bold px-1 py-0.5 rounded ${
+              !cfg.enabled
+                ? 'bg-slate-200 text-slate-500'
+                : isLow
+                ? 'bg-rose-200 text-rose-800'
+                : 'bg-white text-slate-500 border border-slate-200'
+            }">${cfg.enabled ? `≤${cfg.min}` : 'N/U'}</span>
+          `;
+
+          const controls = document.createElement('div');
+          controls.className = 'flex items-center justify-between gap-1';
+
+          const minusBtn = document.createElement('button');
+          minusBtn.type = 'button';
+          minusBtn.textContent = '−';
+          minusBtn.className = 'h-7 w-7 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 text-sm font-bold flex items-center justify-center cursor-pointer';
+          minusBtn.addEventListener('click', () => {
+            loc.counts[item.key] = Math.max(0, Number(loc.counts[item.key] ?? 0) - 1);
+            loc.updatedAt = new Date().toISOString();
+            recordActivity('papel_contagem', { local: loc.name, item: item.label, quantidade: loc.counts[item.key] });
+            savePaperState();
+            renderPaperLocations();
+          });
+
+          const countEl = document.createElement('span');
+          countEl.textContent = val;
+          countEl.className = `text-sm font-extrabold ${isLow ? 'text-rose-700' : 'text-slate-900'}`;
+
+          const plusBtn = document.createElement('button');
+          plusBtn.type = 'button';
+          plusBtn.textContent = '+';
+          plusBtn.className = 'h-7 w-7 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-800 text-sm font-bold flex items-center justify-center cursor-pointer';
+          plusBtn.addEventListener('click', () => {
+            loc.counts[item.key] = Number(loc.counts[item.key] ?? 0) + 1;
+            loc.updatedAt = new Date().toISOString();
+            recordActivity('papel_contagem', { local: loc.name, item: item.label, quantidade: loc.counts[item.key] });
+            savePaperState();
+            renderPaperLocations();
+          });
+
+          controls.appendChild(minusBtn);
+          controls.appendChild(countEl);
+          controls.appendChild(plusBtn);
+          cell.appendChild(top);
+          cell.appendChild(controls);
+          grid.appendChild(cell);
+        });
+        card.appendChild(grid);
+
+        // Observação se houver
+        if (loc.note && loc.note.trim()) {
+          const notePreview = document.createElement('div');
+          notePreview.className = 'rounded-xl bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-[11px] text-amber-900 break-words';
+          notePreview.textContent = `📝 ${loc.note}`;
+          card.appendChild(notePreview);
+        }
+
+        // Ações inferiores
+        const actions = document.createElement('div');
+        actions.className = 'flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100';
+
+        const nbBtn = document.createElement('button');
+        nbBtn.type = 'button';
+        nbBtn.textContent = nbActive ? '💻 Notebook (24h ativo)' : '💻 Levar notebook';
+        nbBtn.className = nbActive
+          ? 'h-8 px-2.5 rounded-lg bg-indigo-600 text-white text-[11px] font-bold transition cursor-pointer'
+          : 'h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition cursor-pointer';
+        nbBtn.addEventListener('click', () => {
+          loc.notebookAt = nbActive ? null : new Date().toISOString();
+          loc.updatedAt = new Date().toISOString();
+          savePaperState();
+          renderPaperLocations();
+        });
+
+        const noteBtn = document.createElement('button');
+        noteBtn.type = 'button';
+        noteBtn.textContent = loc.note ? '📝 Editar obs.' : '📝 Obs.';
+        noteBtn.className = 'h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition cursor-pointer';
+        noteBtn.addEventListener('click', () => openNoteModal(loc));
+
+        const limitBtn = document.createElement('button');
+        limitBtn.type = 'button';
+        limitBtn.textContent = '⚙️ Limites';
+        limitBtn.className = 'h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition cursor-pointer';
+        limitBtn.addEventListener('click', () => openThresholdsModal(loc));
+
+        actions.appendChild(nbBtn);
+        actions.appendChild(noteBtn);
+        actions.appendChild(limitBtn);
+        card.appendChild(actions);
+
+        paperListEl.appendChild(card);
+      });
+    }
+
+    paperFilterBarEl.addEventListener('click', (e) => {
+      const chip = e.target.closest('.paper-filter-chip');
+      if (!chip) return;
+      paperFilter = chip.dataset.paperFilter;
+      renderPaperLocations();
+    });
+
+    paperSearchInputEl.addEventListener('input', (e) => {
+      paperSearchQuery = e.target.value;
+      renderPaperLocations();
+    });
+
+    clearPaperSearchBtnEl.addEventListener('click', () => {
+      paperSearchQuery = '';
+      paperSearchInputEl.value = '';
+      renderPaperLocations();
+    });
+
+    document.getElementById('addPaperBtn').addEventListener('click', () => {
+      const input = document.getElementById('newPaperNameInput');
+      const name = input.value.trim();
+      if (!name) return;
+      paperLocations.unshift(createPaperLocation(`loc_${Date.now()}`, name));
+      recordActivity('novo_local', { local: name });
+      input.value = '';
+      savePaperState();
+      renderPaperLocations();
+      showToast('Local adicionado!');
+    });
+
+    document.getElementById('bulkPaperAddBtn').addEventListener('click', () => {
+      const textarea = document.getElementById('bulkPaperInput');
+      const lines = textarea.value.split('\n').map((l) => l.trim()).filter(Boolean);
+      if (lines.length === 0) return;
+      lines.forEach((line, idx) => {
+        paperLocations.push(createPaperLocation(`loc_${Date.now()}_${idx}`, line));
+        recordActivity('novo_local', { local: line });
+      });
+      textarea.value = '';
+      savePaperState();
+      renderPaperLocations();
+      showToast(`${lines.length} locais importados!`);
+    });
+
+    // Modal Observação
+    const modalNote = document.getElementById('modalNote');
+    const modalNoteTitle = document.getElementById('modalNoteTitle');
+    const modalNoteInput = document.getElementById('modalNoteInput');
+
+    function openNoteModal(loc) {
+      activeNoteLocId = loc.id;
+      modalNoteTitle.textContent = loc.name;
+      modalNoteInput.value = loc.note || '';
+      modalNote.classList.remove('hidden');
+    }
+
+    function closeNoteModal() {
+      modalNote.classList.add('hidden');
+      activeNoteLocId = null;
+    }
+
+    document.getElementById('closeNoteModalBtn').addEventListener('click', closeNoteModal);
+    document.getElementById('clearNoteBtn').addEventListener('click', () => {
+      modalNoteInput.value = '';
+    });
+    document.getElementById('saveNoteBtn').addEventListener('click', () => {
+      const loc = paperLocations.find((l) => l.id === activeNoteLocId);
+      if (loc) {
+        loc.note = modalNoteInput.value.trim();
+        loc.updatedAt = new Date().toISOString();
+        recordActivity('observacao', { local: loc.name, observacao: loc.note || 'Limpada' });
+        savePaperState();
+        renderPaperLocations();
+      }
+      closeNoteModal();
+    });
+    modalNote.addEventListener('click', (e) => {
+      if (e.target === modalNote) closeNoteModal();
+    });
+
+    // Modal Limites
+    const modalThresholds = document.getElementById('modalThresholds');
+    const modalThresholdsTitle = document.getElementById('modalThresholdsTitle');
+    const thresholdsFormList = document.getElementById('thresholdsFormList');
+
+    function openThresholdsModal(loc) {
+      activeThresholdLocId = loc.id;
+      modalThresholdsTitle.textContent = `Limites: ${loc.name}`;
+      thresholdsFormList.innerHTML = '';
+
+      PAPER_ITEMS.forEach((item) => {
+        const cfg = loc.thresholds?.[item.key] || { enabled: false, min: item.defaultMin };
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200';
+        row.innerHTML = `
+          <label class="flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+            <input type="checkbox" data-key="${item.key}" class="threshold-toggle h-4 w-4 accent-indigo-600 rounded" ${cfg.enabled ? 'checked' : ''} />
+            <span>${item.label}</span>
+          </label>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[11px] text-slate-500">Alerta ≤</span>
+            <input type="number" min="0" max="999" data-key="${item.key}" class="threshold-min w-16 h-8 px-2 rounded-lg border border-slate-200 bg-white text-xs font-bold text-center" value="${cfg.min}" />
+          </div>
+        `;
+        thresholdsFormList.appendChild(row);
+      });
+
+      modalThresholds.classList.remove('hidden');
+    }
+
+    function closeThresholdsModal() {
+      modalThresholds.classList.add('hidden');
+      activeThresholdLocId = null;
+    }
+
+    document.getElementById('closeThresholdsModalBtn').addEventListener('click', closeThresholdsModal);
+    document.getElementById('saveThresholdsBtn').addEventListener('click', () => {
+      const loc = paperLocations.find((l) => l.id === activeThresholdLocId);
+      if (loc) {
+        if (!loc.thresholds) loc.thresholds = {};
+        PAPER_ITEMS.forEach((item) => {
+          const toggle = thresholdsFormList.querySelector(`.threshold-toggle[data-key="${item.key}"]`);
+          const minInput = thresholdsFormList.querySelector(`.threshold-min[data-key="${item.key}"]`);
+          loc.thresholds[item.key] = {
+            enabled: Boolean(toggle?.checked),
+            min: Math.max(0, Number(minInput?.value ?? item.defaultMin))
+          };
+        });
+        loc.updatedAt = new Date().toISOString();
+        recordActivity('limites_papel', { local: loc.name });
+        savePaperState();
+        renderPaperLocations();
+        showToast('Limites salvos!');
+      }
+      closeThresholdsModal();
+    });
+    modalThresholds.addEventListener('click', (e) => {
+      if (e.target === modalThresholds) closeThresholdsModal();
+    });
+
+    // Modal Reset Papel
+    const modalResetPaper = document.getElementById('modalResetPaper');
+    document.getElementById('openResetPaperModalBtn').addEventListener('click', () => {
+      modalResetPaper.classList.remove('hidden');
+    });
+    document.getElementById('cancelResetPaperBtn').addEventListener('click', () => {
+      modalResetPaper.classList.add('hidden');
+    });
+    document.getElementById('confirmResetPaperBtn').addEventListener('click', () => {
+      paperLocations.forEach((loc) => {
+        PAPER_ITEMS.forEach((item) => { loc.counts[item.key] = 0; });
+        loc.updatedAt = new Date().toISOString();
+        recordActivity('zerar_papel', { local: loc.name });
+      });
+      savePaperState();
+      renderPaperLocations();
+      modalResetPaper.classList.add('hidden');
+      showToast('Contagens de papel zeradas!');
+    });
+
+    // ==================== LÓGICA: TINTAS E MANUTENÇÃO ====================
+    const inkListEl = document.getElementById('inkList');
+    const inkCountBadgeEl = document.getElementById('inkCountBadge');
+    const inkFilterBarEl = document.getElementById('inkFilterBar');
+    const inkSearchInputEl = document.getElementById('inkSearchInput');
+    const clearInkSearchBtnEl = document.getElementById('clearInkSearchBtn');
+    const modalInkModel = document.getElementById('modalInkModel');
+    const modalInkTitle = document.getElementById('modalInkTitle');
+    const inkModelOptionsEl = document.getElementById('inkModelOptions');
+    const modalInkPhoto = document.getElementById('modalInkPhoto');
+    const modalInkPhotoTitle = document.getElementById('modalInkPhotoTitle');
+    const modalInkPhotoImg = document.getElementById('modalInkPhotoImg');
+    const modalInkPhotoFileName = document.getElementById('modalInkPhotoFileName');
+    const downloadInkPhotoModalBtn = document.getElementById('downloadInkPhotoModalBtn');
+    const modalInkPhotoName = document.getElementById('modalInkPhotoName');
+    const modalInkPhotoNameTitle = document.getElementById('modalInkPhotoNameTitle');
+    const modalInkPhotoNameInput = document.getElementById('modalInkPhotoNameInput');
+
+    let activePhotoPrinterId = null;
+    let pendingPhotoDataUrl = null;
+    let pendingPhotoPrinterId = null;
+
+    function sanitizeFileName(rawName, fallback) {
+      const cleaned = String(rawName || '')
+        .trim()
+        .replace(/\.jpe?g$/i, '')
+        .replace(/[\\/:*?"<>|]+/g, '-');
+      return cleaned || fallback;
+    }
+
+    function downloadPrinterPhoto(printer) {
+      if (!printer || !printer.photo) return;
+      const baseName = sanitizeFileName(printer.photoName, printer.id);
+      const a = document.createElement('a');
+      a.href = printer.photo;
+      a.download = `${baseName}.jpg`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast(`Baixando ${baseName}.jpg`);
+    }
+
+    function openInkPhotoNameModal(printer, dataUrl) {
+      pendingPhotoPrinterId = printer.id;
+      pendingPhotoDataUrl = dataUrl;
+      const today = new Date().toISOString().slice(0, 10);
+      const suggested = printer.photoName || `${printer.id}-${today}`;
+      modalInkPhotoNameTitle.textContent = `Nome da foto (${printer.id})`;
+      modalInkPhotoNameInput.value = suggested;
+      modalInkPhotoName.classList.remove('hidden');
+      setTimeout(() => {
+        modalInkPhotoNameInput.focus();
+        modalInkPhotoNameInput.select();
+      }, 50);
+    }
+
+    function closeInkPhotoNameModal() {
+      modalInkPhotoName.classList.add('hidden');
+      pendingPhotoDataUrl = null;
+      pendingPhotoPrinterId = null;
+    }
+
+    function openInkPhotoModal(printer) {
+      if (!printer || !printer.photo) return;
+      activePhotoPrinterId = printer.id;
+      const baseName = sanitizeFileName(printer.photoName, printer.id);
+      modalInkPhotoTitle.textContent = printer.id;
+      modalInkPhotoFileName.textContent = `${baseName}.jpg`;
+      modalInkPhotoImg.src = printer.photo;
+      modalInkPhoto.classList.remove('hidden');
+    }
+
+    function closeInkPhotoModal() {
+      modalInkPhoto.classList.add('hidden');
+      modalInkPhotoImg.src = '';
+      activePhotoPrinterId = null;
+    }
+
+    function openInkModelModal(printer, colorKey) {
+      activeInkId = printer.id;
+      activeInkColor = colorKey;
+      const colorInfo = INK_COLORS.find((c) => c.key === colorKey);
+      modalInkTitle.textContent = `${printer.id} — ${colorInfo ? colorInfo.label : ''}`;
+      inkModelOptionsEl.innerHTML = '';
+
+      const options = getAllowedInkModels(printer, colorKey);
+      if (options.length === 0) {
+        inkModelOptionsEl.innerHTML = '<p class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">Não há tintas cadastradas para este modelo. Confira o modelo da PRI.</p>';
+      }
+      options.forEach((code) => {
+        const isSelected = getInkValue(printer, colorKey) === code;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = code;
+        btn.className = isSelected
+          ? 'h-11 px-3 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-bold text-left cursor-pointer shadow-xs'
+          : 'h-11 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 text-xs sm:text-sm font-semibold text-left cursor-pointer';
+        btn.addEventListener('click', () => {
+          if (!pendingInkChanges[printer.id]) pendingInkChanges[printer.id] = {};
+          pendingInkChanges[printer.id][colorKey] = code;
+          closeInkModelModal();
+          renderInkPrinters();
+        });
+        inkModelOptionsEl.appendChild(btn);
+      });
+
+      modalInkModel.classList.remove('hidden');
+    }
+
+    function closeInkModelModal() {
+      modalInkModel.classList.add('hidden');
+      activeInkId = null;
+      activeInkColor = null;
+    }
+
+    function matchesInkFilter(printer, filterKey) {
+      const hasAnyInk = Boolean(getInkValue(printer, 'cy') || getInkValue(printer, 'yl') || getInkValue(printer, 'mg') || getInkValue(printer, 'bk'));
+      const hasPending = hasAnyInk || Boolean(printer.coletor) || hasPendingInkChanges(printer);
+      switch (filterKey) {
+        case 'today': return isEditedToday(printer.updatedAt);
+        case 'hasItems': return hasPending;
+        case 'coletor': return Boolean(printer.coletor);
+        case 'empty': return !hasPending;
+        case 'all':
+        default: return true;
+      }
+    }
+
+    function updateInkFilterChips() {
+      const counts = {
+        all: inkPrinters.length,
+        today: inkPrinters.filter((p) => matchesInkFilter(p, 'today')).length,
+        hasItems: inkPrinters.filter((p) => matchesInkFilter(p, 'hasItems')).length,
+        coletor: inkPrinters.filter((p) => matchesInkFilter(p, 'coletor')).length,
+        empty: inkPrinters.filter((p) => matchesInkFilter(p, 'empty')).length
+      };
+      inkFilterBarEl.querySelectorAll('.ink-filter-chip').forEach((chip) => {
+        const key = chip.dataset.inkFilter;
+        const isActive = key === inkFilter;
+        const badge = chip.querySelector('.badge');
+        if (badge) {
+          badge.textContent = counts[key] ?? 0;
+          badge.className = `badge px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+            isActive ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-600'
+          }`;
+        }
+        chip.className = isActive
+          ? 'ink-filter-chip h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer bg-indigo-600 border-indigo-600 text-white shadow-xs'
+          : 'ink-filter-chip h-8 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition cursor-pointer bg-white border-slate-200 text-slate-700 hover:bg-slate-50';
+      });
+    }
+
+    function renderInkPrinters() {
+      pruneExpiredPhotos();
+      updateInkFilterChips();
+      const terms = normalizeText(inkSearchQuery).trim().split(/\s+/).filter(Boolean);
+      const filteredPrinters = inkPrinters.filter((printer) => {
+        if (!matchesInkFilter(printer, inkFilter)) return false;
+        if (terms.length === 0) return true;
+        const hay = normalizeText(`${printer.name} ${getInkValue(printer, 'cy')} ${getInkValue(printer, 'yl')} ${getInkValue(printer, 'mg')} ${getInkValue(printer, 'bk')}`);
+        return terms.every((t) => hay.includes(t));
+      });
+
+      clearInkSearchBtnEl.classList.toggle('hidden', inkSearchQuery.length === 0);
+      inkCountBadgeEl.textContent = `${filteredPrinters.length} de ${inkPrinters.length}`;
+      inkListEl.innerHTML = '';
+
+      if (filteredPrinters.length === 0) {
+        inkListEl.innerHTML = '<div class="col-span-full bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-xs sm:text-sm text-slate-500">Nenhum equipamento encontrado neste filtro.</div>';
+        return;
+      }
+
+      filteredPrinters.forEach((printer) => {
+        const hasConfirmedItems = Boolean(printer.cy || printer.yl || printer.mg || printer.bk || printer.coletor);
+        const hasPending = hasConfirmedItems || hasPendingInkChanges(printer);
+        const card = document.createElement('div');
+        card.className = `bg-white rounded-2xl border p-3.5 shadow-xs space-y-3 transition ${
+          hasPending ? 'border-amber-300 ring-1 ring-amber-100' : 'border-slate-200'
+        }`;
+
+        // Cabeçalho
+        const header = document.createElement('div');
+        header.className = 'space-y-1';
+        header.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug break-words">${escapeHtml(printer.name)}</h3>
+            ${hasPending ? '<span class="shrink-0 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Pendente</span>' : ''}
+          </div>
+          <p class="text-[11px] text-slate-500">Atualizado: ${formatDateTime(printer.updatedAt)}</p>
+        `;
+        const editNameBtn = document.createElement('button');
+        editNameBtn.type = 'button';
+        editNameBtn.className = 'edit-name-button';
+        editNameBtn.title = 'Editar nome da PRI';
+        editNameBtn.setAttribute('aria-label', 'Editar nome da PRI');
+        editNameBtn.innerHTML = '✎';
+        editNameBtn.addEventListener('click', () => openRenameModal('ink', printer));
+        header.querySelector('.flex.items-start')?.appendChild(editNameBtn);
+        card.appendChild(header);
+
+        // Botões de Cores + Coletor
+        const btnGrid = document.createElement('div');
+        btnGrid.className = 'grid grid-cols-2 sm:grid-cols-3 gap-1.5';
+
+        INK_COLORS.forEach((color) => {
+          const val = getInkValue(printer, color.key);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = val
+            ? `h-10 px-2.5 rounded-xl border text-[11px] font-bold flex items-center justify-between gap-1.5 transition cursor-pointer ${color.chipBg}`
+            : 'h-10 px-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold flex items-center justify-between gap-1.5 transition cursor-pointer';
+          btn.innerHTML = `
+            <span class="flex items-center gap-1.5 truncate">
+              <span class="h-2.5 w-2.5 rounded-full shrink-0 ${color.dot}"></span>
+              <span class="truncate">${val || color.label.split(' ')[0]}</span>
+            </span>
+          `;
+          btn.addEventListener('click', () => openInkModelModal(printer, color.key));
+          btnGrid.appendChild(btn);
+        });
+
+        // Coletor
+        const coletorBtn = document.createElement('button');
+        coletorBtn.type = 'button';
+        coletorBtn.className = printer.coletor
+          ? 'h-10 px-2.5 rounded-xl border border-orange-400 bg-orange-500 text-white text-[11px] font-bold flex items-center justify-center gap-1 transition cursor-pointer col-span-2 sm:col-span-2'
+          : 'h-10 px-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer col-span-2 sm:col-span-2';
+        coletorBtn.textContent = printer.coletor ? '✓ Coletor Marcado' : 'Coletor';
+        coletorBtn.addEventListener('click', () => {
+          printer.coletor = !printer.coletor;
+          printer.updatedAt = new Date().toISOString();
+          saveInkState();
+          renderInkPrinters();
+        });
+        btnGrid.appendChild(coletorBtn);
+        card.appendChild(btnGrid);
+
+        // Contador de páginas (NÃO reseta ao dar baixa)
+        const counterRow = document.createElement('div');
+        counterRow.className = 'pt-2 border-t border-slate-100 flex items-center justify-between gap-2';
+        counterRow.innerHTML = `
+          <label class="text-[11px] font-bold text-slate-600 shrink-0">Contador de páginas:</label>
+          <input
+            type="number"
+            min="0"
+            placeholder="Ex: 12450"
+            value="${printer.pageCounter || ''}"
+            class="w-32 h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none text-xs font-bold text-right"
+          />
+        `;
+        counterRow.querySelector('input').addEventListener('change', (e) => {
+          printer.pageCounter = e.target.value.trim();
+          printer.updatedAt = new Date().toISOString();
+          saveInkState();
+          renderInkPrinters();
+        });
+        card.appendChild(counterRow);
+
+        // Foto da máquina comprimida (NÃO reseta ao dar baixa)
+        const photoRow = document.createElement('div');
+        photoRow.className = 'pt-2 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap';
+
+        const photoLabel = document.createElement('div');
+        photoLabel.className = 'flex items-center gap-2 min-w-0';
+
+        if (printer.photo) {
+          const thumb = document.createElement('img');
+          thumb.src = printer.photo;
+          thumb.alt = `Foto ${printer.id}`;
+          thumb.className = 'h-10 w-10 rounded-lg object-cover border border-slate-200 cursor-pointer shrink-0';
+          thumb.title = 'Clique para ampliar';
+          thumb.addEventListener('click', () => openInkPhotoModal(printer));
+          photoLabel.appendChild(thumb);
+
+          const thumbText = document.createElement('span');
+          thumbText.className = 'text-[11px] font-semibold text-emerald-700 truncate';
+          thumbText.textContent = `Foto salva • ${formatPhotoTimeLeft(printer.photoAt)}`;
+          photoLabel.appendChild(thumbText);
+        } else {
+          photoLabel.innerHTML = '<span class="text-[11px] font-bold text-slate-600">📷 Foto da máquina:</span>';
+        }
+
+        const photoActions = document.createElement('div');
+        photoActions.className = 'flex items-center gap-1.5';
+
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = 'image/*';
+        fileInput.setAttribute('capture', 'environment');
+        fileInput.className = 'hidden';
+        fileInput.addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          try {
+            const compressedDataUrl = await compressImageFile(file, 1280, 0.82);
+            openInkPhotoNameModal(printer, compressedDataUrl);
+          } catch (_) {
+            showToast('Erro ao processar a foto.');
+          }
+          e.target.value = '';
+        });
+
+        const uploadBtn = document.createElement('button');
+        uploadBtn.type = 'button';
+        uploadBtn.textContent = printer.photo ? '📷 Trocar foto' : '📷 Tirar foto';
+        uploadBtn.className = 'h-8 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition cursor-pointer';
+        uploadBtn.addEventListener('click', () => fileInput.click());
+
+        photoActions.appendChild(fileInput);
+        photoActions.appendChild(uploadBtn);
+
+        if (printer.photo) {
+          const downloadBtn = document.createElement('button');
+          downloadBtn.type = 'button';
+          downloadBtn.textContent = '⬇️ Baixar';
+          downloadBtn.className = 'h-8 px-2.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold transition cursor-pointer';
+          downloadBtn.addEventListener('click', () => downloadPrinterPhoto(printer));
+          photoActions.appendChild(downloadBtn);
+
+          const removePhotoBtn = document.createElement('button');
+          removePhotoBtn.type = 'button';
+          removePhotoBtn.textContent = 'Remover';
+          removePhotoBtn.className = 'h-8 px-2.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition cursor-pointer';
+          removePhotoBtn.addEventListener('click', () => {
+            printer.photo = '';
+            printer.photoName = '';
+            printer.photoAt = null;
+            printer.updatedAt = new Date().toISOString();
+            saveInkState();
+            renderInkPrinters();
+          });
+          photoActions.appendChild(removePhotoBtn);
+        }
+
+        photoRow.appendChild(photoLabel);
+        photoRow.appendChild(photoActions);
+        card.appendChild(photoRow);
+
+        // Confirmação das tintas escolhidas antes de registrar a troca.
+        if (hasPendingInkChanges(printer)) {
+          const confirmBtn = document.createElement('button');
+          confirmBtn.type = 'button';
+          confirmBtn.textContent = '✓ Confirmar tintas escolhidas';
+          confirmBtn.className = 'w-full h-9 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer';
+          confirmBtn.addEventListener('click', () => confirmInkChanges(printer));
+          card.appendChild(confirmBtn);
+        }
+
+        // Botão Baixar / Zerar tudo (mantém contador e foto)
+        if (hasConfirmedItems) {
+          const clearBtn = document.createElement('button');
+          clearBtn.type = 'button';
+          clearBtn.textContent = 'Baixar / Zerar tudo';
+          clearBtn.className = 'w-full h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer';
+          clearBtn.addEventListener('click', () => {
+            const baixados = ['cy', 'yl', 'mg', 'bk'].filter((key) => printer[key]).map((key) => `${key.toUpperCase()}: ${printer[key]}`);
+            recordActivity('baixa_tintas', {
+              pri: printer.id,
+              modelo: getPrinterModel(printer),
+              tintas: baixados.join(' | ') || 'Sem tinta selecionada',
+              coletor: printer.coletor ? 'Sim' : 'Não'
+            });
+            printer.cy = '';
+            printer.yl = '';
+            printer.mg = '';
+            printer.bk = '';
+            printer.coletor = false;
+            printer.updatedAt = new Date().toISOString();
+            saveInkState();
+            renderInkPrinters();
+            showToast(`${printer.id} baixado! Contador e foto mantidos.`);
+          });
+          card.appendChild(clearBtn);
+        }
+
+        inkListEl.appendChild(card);
+      });
+    }
+
+    inkFilterBarEl.addEventListener('click', (e) => {
+      const chip = e.target.closest('.ink-filter-chip');
+      if (!chip) return;
+      inkFilter = chip.dataset.inkFilter;
+      renderInkPrinters();
+    });
+
+    inkSearchInputEl.addEventListener('input', (e) => {
+      inkSearchQuery = e.target.value;
+      renderInkPrinters();
+    });
+
+    clearInkSearchBtnEl.addEventListener('click', () => {
+      inkSearchQuery = '';
+      inkSearchInputEl.value = '';
+      renderInkPrinters();
+    });
+
+    document.getElementById('closeInkModalBtn').addEventListener('click', closeInkModelModal);
+    document.getElementById('clearInkColorBtn').addEventListener('click', () => {
+      const printer = inkPrinters.find((p) => p.id === activeInkId);
+      if (printer && activeInkColor) {
+        printer[activeInkColor] = '';
+        printer.updatedAt = new Date().toISOString();
+        saveInkState();
+        renderInkPrinters();
+      }
+      closeInkModelModal();
+    });
+    modalInkModel.addEventListener('click', (e) => {
+      if (e.target === modalInkModel) closeInkModelModal();
+    });
+
+    document.getElementById('closeInkPhotoModalBtn').addEventListener('click', closeInkPhotoModal);
+    downloadInkPhotoModalBtn.addEventListener('click', () => {
+      const printer = inkPrinters.find((p) => p.id === activePhotoPrinterId);
+      if (printer) downloadPrinterPhoto(printer);
+    });
+    modalInkPhoto.addEventListener('click', (e) => {
+      if (e.target === modalInkPhoto) closeInkPhotoModal();
+    });
+
+    document.getElementById('cancelInkPhotoNameBtn').addEventListener('click', closeInkPhotoNameModal);
+    document.getElementById('cancelInkPhotoNameBtn2').addEventListener('click', closeInkPhotoNameModal);
+    document.getElementById('saveInkPhotoNameBtn').addEventListener('click', () => {
+      const printer = inkPrinters.find((p) => p.id === pendingPhotoPrinterId);
+      if (printer && pendingPhotoDataUrl) {
+        printer.photo = pendingPhotoDataUrl;
+        printer.photoName = sanitizeFileName(modalInkPhotoNameInput.value, printer.id);
+        printer.photoAt = new Date().toISOString();
+        printer.updatedAt = new Date().toISOString();
+        saveInkState();
+        renderInkPrinters();
+        showToast(`Foto salva como ${printer.photoName}.jpg (expira em 48h)`);
+      }
+      closeInkPhotoNameModal();
+    });
+    modalInkPhotoNameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('saveInkPhotoNameBtn').click();
+      }
+    });
+    modalInkPhotoName.addEventListener('click', (e) => {
+      if (e.target === modalInkPhotoName) closeInkPhotoNameModal();
+    });
+
+    document.getElementById('addInkBtn').addEventListener('click', () => {
+      const input = document.getElementById('newInkNameInput');
+      const name = input.value.trim();
+      if (!name) return;
+      const priMatch = name.match(/PRI\d+/i);
+      const nameParts = name.split('|').map((part) => part.trim()).filter(Boolean);
+      const printerModel = INK_MODELS_BY_PRINTER_MODEL[nameParts[2]] ? nameParts[2] : '';
+      inkPrinters.unshift({
+        id: priMatch ? priMatch[0].toUpperCase() : `PRI-${Date.now()}`,
+        name,
+        model: printerModel,
+        cy: '',
+        yl: '',
+        mg: '',
+        bk: '',
+        coletor: false,
+        pageCounter: '',
+        photo: '',
+        photoName: '',
+        photoAt: null,
+        updatedAt: new Date().toISOString()
+      });
+      input.value = '';
+      saveInkState();
+      renderInkPrinters();
+      showToast('PRI adicionada!');
+    });
+
+    // ==================== ESTOQUE SONDA ====================
+    const stockSondaListEl = document.getElementById('stockSondaList');
+
+    function renderStockSonda() {
+      stockSondaListEl.innerHTML = '';
+      PAPER_ITEMS.forEach((item) => {
+        const value = Math.max(0, Number(stockSonda[item.key] ?? 0));
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex items-center justify-between gap-3';
+        card.innerHTML = `
+          <div>
+            <p class="text-sm font-extrabold text-slate-900">${escapeHtml(item.label)}</p>
+            <p class="text-[11px] text-slate-500">Quantidade disponível</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" class="stock-minus h-9 w-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-lg font-bold">−</button>
+            <span class="stock-value min-w-10 text-center text-lg font-extrabold text-indigo-700">${value}</span>
+            <button type="button" class="stock-plus h-9 w-9 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-lg font-bold">+</button>
+          </div>`;
+        card.querySelector('.stock-minus').addEventListener('click', () => {
+          stockSonda[item.key] = Math.max(0, value - 1);
+          recordActivity('estoque_sonda', { item: item.label, quantidade: stockSonda[item.key] });
+          saveStockState();
+          renderStockSonda();
+        });
+        card.querySelector('.stock-plus').addEventListener('click', () => {
+          stockSonda[item.key] = value + 1;
+          recordActivity('estoque_sonda', { item: item.label, quantidade: stockSonda[item.key] });
+          saveStockState();
+          renderStockSonda();
+        });
+        stockSondaListEl.appendChild(card);
+      });
+    }
+
+    // ==================== BACKUP / RESTAURAÇÃO ====================
+    document.getElementById('exportBackupBtn').addEventListener('click', () => {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        paperLocations,
+        inkPrinters,
+        stockSonda,
+        activityHistory
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup-imbetiba-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup exportado!');
+    });
+
+    document.getElementById('importBackupInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (Array.isArray(data.paperLocations)) paperLocations = data.paperLocations;
+          if (Array.isArray(data.inkPrinters)) inkPrinters = data.inkPrinters;
+          if (data.stockSonda && typeof data.stockSonda === 'object') stockSonda = { ...stockSonda, ...data.stockSonda };
+          if (Array.isArray(data.activityHistory)) {
+            activityHistory = data.activityHistory;
+            try { localStorage.setItem(STORAGE_KEY_ACTIVITY, JSON.stringify(activityHistory)); } catch (_) {}
+          }
+          savePaperState();
+          saveInkState();
+          saveStockState();
+          renderPaperLocations();
+          renderInkPrinters();
+          renderStockSonda();
+          showToast('Backup importado com sucesso!');
+        } catch (_) {
+          showToast('Arquivo de backup inválido.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // ==================== RELATÓRIOS ====================
+    const activityLabels = {
+      troca_tinta: 'Troca de tinta confirmada', baixa_tintas: 'Baixa / zerar tintas',
+      papel_contagem: 'Contagem de papel alterada', observacao: 'Observação atualizada',
+      limites_papel: 'Limites de papel atualizados', zerar_papel: 'Contagens de papel zeradas',
+      estoque_sonda: 'Estoque Sonda alterado', novo_local: 'Novo local cadastrado'
+    };
+
+    function reportDate(iso) {
+      return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+    }
+
+    function activityDescription(activity) {
+      const details = Object.entries(activity)
+        .filter(([key]) => !['id', 'type', 'at'].includes(key) && activity[key] !== '' && activity[key] !== null && activity[key] !== undefined)
+        .map(([key, value]) => `${key}: ${value}`).join(' • ');
+      return `${activityLabels[activity.type] || activity.type}${details ? ` — ${details}` : ''}`;
+    }
+
+    function buildReportHtml(mode) {
+      const activities = mode === '12h'
+        ? activityHistory.filter((activity) => Date.now() - new Date(activity.at).getTime() <= 12 * 60 * 60 * 1000)
+        : activityHistory;
+      const title = mode === '12h' ? 'Atividades das últimas 12 horas' : 'Relatório completo — Controle de Suprimentos';
+      const activityRows = activities.length
+        ? activities.map((a) => `<li><strong>${reportDate(a.at)}</strong> — ${escapeHtml(activityDescription(a))}</li>`).join('')
+        : '<li>Nenhuma atividade registrada neste período.</li>';
+      if (mode === '12h') return reportShell(title, `<section><h2>Atividades registradas</h2><ul>${activityRows}</ul></section>`);
+
+      const paperRows = paperLocations.map((loc) => `<tr><td>${escapeHtml(loc.name)}</td><td>${PAPER_ITEMS.map((item) => `${item.label}: ${Number(loc.counts?.[item.key] ?? 0)}`).join(' | ')}</td><td>${escapeHtml(loc.note || '-')}</td></tr>`).join('');
+      const inkRows = inkPrinters.map((printer) => `<tr><td>${escapeHtml(printer.id)}</td><td>${escapeHtml(printer.name)}</td><td>${escapeHtml(getPrinterModel(printer) || '-')}</td><td>${['cy','yl','mg','bk'].map((key) => `${key.toUpperCase()}: ${escapeHtml(printer[key] || '-')}`).join(' | ')}</td><td>${escapeHtml(printer.pageCounter || '-')}</td></tr>`).join('');
+      const stockRows = PAPER_ITEMS.map((item) => `<tr><td>${item.label}</td><td>${Number(stockSonda[item.key] ?? 0)}</td></tr>`).join('');
+      return reportShell(title, `<section><h2>Papel — ${paperLocations.length} locais</h2><table><thead><tr><th>Local</th><th>Quantidades</th><th>Observação</th></tr></thead><tbody>${paperRows}</tbody></table></section><section><h2>Tintas e manutenção — ${inkPrinters.length} PRIs</h2><table><thead><tr><th>PRI</th><th>Cadastro</th><th>Modelo</th><th>Tintas</th><th>Contador</th></tr></thead><tbody>${inkRows}</tbody></table></section><section><h2>Estoque Sonda</h2><table><thead><tr><th>Item</th><th>Quantidade</th></tr></thead><tbody>${stockRows}</tbody></table></section><section><h2>Histórico registrado</h2><ul>${activityRows}</ul></section>`);
+    }
+
+    function reportShell(title, content) {
+      return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${title}</title><style>body{font-family:Arial,sans-serif;color:#172033;margin:28px;font-size:12px}h1{color:#1e3a8a;margin:0 0 4px}h2{color:#1e40af;border-bottom:2px solid #bfdbfe;padding-bottom:5px;margin-top:24px}p{color:#64748b}table{width:100%;border-collapse:collapse;margin-top:8px}th{background:#1e3a8a;color:#fff;text-align:left}th,td{border:1px solid #cbd5e1;padding:6px;vertical-align:top}tr:nth-child(even){background:#eff6ff}ul{padding-left:20px;line-height:1.65}.top{display:flex;justify-content:space-between;gap:20px;border-bottom:4px solid #22d3ee;padding-bottom:12px}@media print{body{margin:12mm}}</style></head><body><div class="top"><div><h1>Controle de Suprimentos - Imbetiba</h1><p>Criado por Jean Melo</p></div><p>Gerado em ${reportDate(new Date().toISOString())}</p></div><h2>${title}</h2>${content}<script>window.onload=()=>setTimeout(()=>window.print(),350);<\/script></body></html>`;
+    }
+
+    function printReport(mode) {
+      const reportWindow = window.open('', '_blank');
+      if (!reportWindow) return showToast('Permita pop-ups para imprimir o relatório.');
+      reportWindow.document.open();
+      reportWindow.document.write(buildReportHtml(mode));
+      reportWindow.document.close();
+    }
+
+    document.getElementById('printFullReportBtn').addEventListener('click', () => printReport('full'));
+    document.getElementById('print12hReportBtn').addEventListener('click', () => printReport('12h'));
+
+    // ==================== INICIALIZAÇÃO ====================
+    renderPaperLocations();
+    renderInkPrinters();
+    renderStockSonda();
+    initRealtimeSync();
+
+    // Atualiza filtros, notebook e fotos expiradas mesmo se a página ficar aberta.
+    const EXPIRATION_REFRESH_MS = 60 * 1000;
+    setInterval(() => {
+      renderPaperLocations();
+      renderInkPrinters();
+    }, EXPIRATION_REFRESH_MS);
+  </script>
+</body>
+</html>
